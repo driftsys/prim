@@ -242,16 +242,60 @@ reporting link lines without any decision here changing.
   sentence is struck from AD-0012 item 4 and replaced with the narrower property
   that survives — a repository may select only from rules prim has designed for,
   one key at a time, configuring none of their options beyond what FR-3.3 names.
-- **rumdl's `markdownlint-configure-file` directive reaches these options.**
-  AD-0012 admitted rumdl's inline directives as a per-file escape hatch, and
-  they are applied inside `rumdl_lib::lint` after prim builds its config. While
-  MD013 never ran, that hatch could only turn rules off; now a file carrying a
-  `markdownlint-configure-file` directive can change the width or re-enable the
-  table and code checks for itself. It cannot select MD013 where the key has
-  not, because prim builds only the selected rules before rumdl sees them. The
-  guarantee this decision makes is therefore about the `.editorconfig` cascade,
-  which no repository-wide setting can bend, not about a single file that
-  deliberately opts out.
+- **rumdl's `markdownlint-configure-file` directive reaches any option of a
+  selected rule.** AD-0012 admitted rumdl's inline directives as a per-file
+  escape hatch, and they are applied inside `rumdl_lib::lint` after prim builds
+  its config. rumdl rebuilds every rule the directive names from the JSON it
+  carries, so a file that carries a `markdownlint-configure-file` (or
+  `rumdl-configure-file`) directive can set, for itself, any option of any rule
+  prim selected for that file, whether or not prim pins it. A strict-tier
+  document with the headings `# T`, `## A`, `### X`, `## B`, `### X` reports
+  only MD080 (line 9) without a directive, and gains `MD024` at the second `X`
+  (line 9) with
+  `{"MD024":{"siblings_only":false,"allow_different_nesting":false}}`;
+  `siblings_only` is not an option prim pins. The keys are accepted with
+  underscores or hyphens, and the two spellings are equivalent for valid values
+  only: a value above `i64::MAX`, such as
+  `{"MD013":{"line-length":
+  9223372036854775808}}`, is rejected by rumdl's
+  JSON-to-TOML conversion with a warning, after which the hyphen spelling still
+  reports MD013 at the default width and the underscore spelling reports
+  nothing. The options that matter most are the ones prim pins in `prim_config`,
+  because the directive reverts them:
+  - **MD025 `front-matter-title`.** prim pins it to an empty string so a page's
+    front-matter `title:` is not counted as a heading. That is the historical
+    reason for the pin: without it, a page written the way Docusaurus and
+    VitePress expect — front-matter title for the sidebar, one body H1 for the
+    rendered heading — reported a duplicate title, and 123 of the 139 MD025
+    findings measured across six documentation sites were that shape. On rumdl
+    0.2.69 a single body H1 reports nothing, with or without the directive, so
+    that shape no longer shows the difference. The current observable difference
+    is a document with front matter `title: X` and two body H1s, `# A` and
+    `# B`: without a directive MD025 reports line 7 only, and with
+    `{"MD025":{"front_matter_title":"title"}}` it reports lines 5 and 7, because
+    the front-matter title counts as the first heading again.
+  - **MD013 `line-length`, `code-blocks`, `code-spans`, `tables`, `headings`,
+    `stern` and `strict`** (when `prim_mdlint_report_line_length` selects
+    MD013). A directive can change the width, turn the table, code-block or
+    code-span exemption back on, and turn `headings` on at the floor tier or off
+    at the strict tier. It can also turn `strict` on. rumdl evaluates the table,
+    code-block and heading exemptions, the standalone-link and HTML-only
+    exemptions, and the forgiveness of a long final token only while MD013's own
+    `strict` is false, so `strict` exposes table lines, code-block lines, and
+    heading lines (at the floor tier, where `headings` is pinned false), and it
+    drops the forgiveness for a long final token and for link-only and HTML-only
+    lines. Code spans stay exempt, because their skip is evaluated outside that
+    branch. `stern`, which prim pins to false so that the forgiveness of a long
+    final token stays in force, can be reverted the same way.
+
+  The directive cannot select a rule where the tier has not: prim builds only
+  the selected rules before rumdl sees them, so it cannot run MD013 where the
+  key has not, nor any other rule outside the tier. The guarantee this decision
+  makes is therefore about the `.editorconfig` cascade, which no repository-wide
+  setting can bend, not about a single file that deliberately opts out. prim
+  does not strip or filter the directive. The tests in
+  `crates/prim-fmt/src/mdlint/tests/inline_directive.rs` pin each reversion and
+  the limit, so a rumdl upgrade that changes either fails the suite.
 - **`prim init` does not scaffold the key.** It scaffolds the strict-glob map
   and nothing else, so a repository opts into line-length reporting deliberately
   rather than finding it switched on by a tool run.

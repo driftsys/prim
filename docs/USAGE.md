@@ -282,8 +282,17 @@ panic also prints its own message, which is what to include in a bug report.
       These are prim's own canonical defaults for rules it runs. A repository
       reaches only two of them, both MD013's and both named by FR-3.3:
       `max_line_length` supplies `line-length`, and `prim_mdlint_strict`
-      supplies `headings`. No other option of any rule is reachable — see
-      "Configuration" below, AD-0012 and AD-0014.
+      supplies `headings`. No other option of any rule is reachable through
+      `.editorconfig` — see "Configuration" below, AD-0012 and AD-0014. A single
+      file's own `markdownlint-configure-file` (or `rumdl-configure-file`)
+      directive is the one per-file exception: it can set any option of any rule
+      prim selected for that file, not only the options listed here, though
+      those pinned ones (MD025's `front-matter-title` included) are the example
+      that matters. For a page with a front-matter `title:` and two body H1s,
+      the directive `{"MD025":{"front_matter_title":"title"}}` makes rumdl count
+      the front-matter title as the first heading again, so both body H1s are
+      reported. It affects only the file that carries it, and it cannot select a
+      rule outside the tier prim chose for that file.
     - **Per-file override (story G5):** a standalone
       `<!-- prim-mdlint-strict: true|false -->` line anywhere in the file
       overrides `.editorconfig`'s resolved tier for that file only — an escape

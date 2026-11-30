@@ -20,12 +20,14 @@
 //!
 //! Key guarantees:
 //!
-//! - `rumdl = "=0.2.66"` links with `default-features = false` (no
+//! - `rumdl = "=0.2.69"` links with `default-features = false` (no
 //!   tokio/tower-lsp/notify/rayon), so the engine stays pure and small.
 //! - only the rules the tier selects are built, by name through
 //!   `create_rule_by_name`, so off / formatter-territory rules never run and
-//!   prim constructs none of them (a document's own inline configure-file
-//!   directive can make rumdl build one; #195).
+//!   prim constructs none of them. A document's own inline configure-file
+//!   directive cannot make `lint` report a rule outside the tier, but it can
+//!   revert the options `prim_config` pins for a rule the tier selects; both
+//!   are pinned by `tests::inline_directive` (#195, AD-0014).
 //! - `rumdl_lib::lint` returns 1-indexed `line`/`column` diagnostics — the
 //!   line:col that stories B1/D2 want (and which serde-based formats lack, per
 //!   spike #42).
@@ -274,10 +276,12 @@ fn prim_config(strict: bool, line_length: Option<usize>) -> Config {
                         "line-length".to_string(),
                         toml::Value::Integer(limit as i64),
                     ),
-                    // rumdl evaluates every skip below inside `if !strict`, so
-                    // the three pins that follow are only in force while MD013's
-                    // own `strict` is false. Pinning it, and `stern` with it,
-                    // keeps them from becoming no-ops if rumdl's default moves.
+                    // rumdl evaluates the table, code-block and heading skips
+                    // inside `if !strict`, so those pins hold only while
+                    // MD013's own `strict` is false (the code-span skip is
+                    // evaluated outside it). Pinning `strict`, and `stern` with
+                    // it, keeps them from becoming no-ops if rumdl's default
+                    // moves.
                     ("strict".to_string(), toml::Value::Boolean(false)),
                     ("stern".to_string(), toml::Value::Boolean(false)),
                     ("code-blocks".to_string(), toml::Value::Boolean(false)),
@@ -384,7 +388,7 @@ pub fn lint(
             // outside the selected tier, or one `prim_mdlint_disable`
             // removed, must never reach a caller as a finding.
             //
-            // Under the pinned `rumdl = "=0.2.66"` this re-check is
+            // Under the pinned `rumdl = "=0.2.69"` this re-check is
             // unexercised, because `rumdl_lib::lint` only ever names a rule
             // from the slice it was handed. That is an assumption about a
             // dependency, not a property prim controls, and no test can reach
