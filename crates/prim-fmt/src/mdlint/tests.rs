@@ -2,6 +2,7 @@ use super::*;
 
 mod anchors;
 mod census;
+mod inline_directive;
 mod rule_fixtures;
 mod selection;
 mod upstream;

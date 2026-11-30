@@ -218,6 +218,17 @@ dropping it here.
    `prim_mdlint_disable` covers what those cannot: a whole tree, in one line, in
    the file where the tier is already chosen.
 
+   rumdl's `markdownlint-configure-file` and `rumdl-configure-file` directives
+   pass through the same way, and they do more than turn a rule off: rumdl
+   rebuilds every rule a directive names from the JSON it carries, so a file
+   that carries one can set any option of any rule prim selected for that file.
+   That includes the options prim pins in its own configuration — MD025's
+   `front-matter-title` and, when `prim_mdlint_report_line_length` selects
+   MD013, MD013's options. That is the same per-file escape hatch, not a new
+   one: it affects only the file that carries the directive, and it cannot
+   select a rule outside the tier prim chose for that file. AD-0014 lists the
+   pinned options and the tests that pin the behaviour.
+
 ## Consequences
 
 - **Exit codes.** AD-0007 §4 is unchanged in wording — warnings never raise the

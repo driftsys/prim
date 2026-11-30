@@ -139,8 +139,9 @@ source-code formatter and has **no plugin system**.
   truncates. A file carrying rumdl's own `markdownlint-configure-file` directive
   is the one exception, and the same escape hatch AD-0012 already documents: it
   can change MD013's options for that file, the width included, but it cannot
-  select MD013 where this key has not. It resolves through the same per-glob
-  cascade as `prim_mdlint_strict`. It shall not change which tier applies, and
+  select MD013 where this key has not (AD-0014 lists the options and the test
+  that pins them). It resolves through the same per-glob cascade as
+  `prim_mdlint_strict`. It shall not change which tier applies, and
   `prim_mdlint_disable = MD013` shall remove the rule again like any other.
 - **FR-3.3** prim shall expose no other style configuration (no `prim.toml`, no
   per-rule flags, and no way for a repository to configure a rule's options),
@@ -149,9 +150,17 @@ source-code formatter and has **no plugin system**.
   supplies its `headings`. Each is a value a repository already sets for another
   purpose — the formatter's wrap width, and the lint tier — reused so that the
   setting and the rule cannot disagree. Neither is a per-rule dial, and no other
-  option of any rule is reachable. `prim_mdlint_disable` (FR-3.2c) is not an
-  exception either: it only ever narrows the rule set prim already selected,
-  never widens it or changes a rule's behaviour.
+  option of any rule is reachable through prim. `prim_mdlint_disable` (FR-3.2c)
+  is not an exception either: it only ever narrows the rule set prim already
+  selected, never widens it or changes a rule's behaviour. The one per-file
+  exception is a file's own rumdl `markdownlint-configure-file` or
+  `rumdl-configure-file` directive (the escape hatch AD-0012 documents): rumdl
+  rebuilds every rule the directive names from the JSON it carries, so that file
+  can set any option of any rule prim selected for it, the options prim pins
+  (MD025's `front-matter-title`, MD013's options) included, for that file only.
+  It is not a configuration surface of prim's, it adds no `.editorconfig` key
+  and no `prim.toml`, and it cannot select a rule outside the tier prim chose
+  for that file.
 - **FR-3.4** prim shall never reorder keys, table entries, or array elements.
 - **FR-3.5** prim shall provide `prim init [PATH]` as a one-time `.editorconfig`
   scaffolder for Markdown lint-tier placement. With no existing `.editorconfig`,
@@ -531,8 +540,9 @@ default, format-in-place action.
       selected it — MD013's five options as listed above. These are prim
       choosing its own canonical defaults for rules it runs, not a configuration
       surface a repository can reach: there is still no way for a repository to
-      configure a rule's options, save the one named path FR-3.3 records. See
-      AD-0012 for the evidence behind the MD025 choice.
+      configure a rule's options, save the one named path FR-3.3 records and a
+      file's own `markdownlint-configure-file` directive, which FR-3.3 also
+      records. See AD-0012 for the evidence behind the MD025 choice.
   - **FR-5.5c** _(override surface, story G5)_ A standalone
     `<!-- prim-mdlint-strict: true|false -->` line anywhere in a Markdown file
     (the whole line, once trimmed) overrides FR-5.5b's `.editorconfig`-resolved
