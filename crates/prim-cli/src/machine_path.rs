@@ -17,6 +17,15 @@ pub(crate) fn encoded(path: &Path) -> Option<String> {
     Some(percent_encode(path_bytes(path)?))
 }
 
+/// Append the path's raw bytes on Unix, or its lossy display text elsewhere.
+pub(crate) fn append_bytes(out: &mut Vec<u8>, path: &Path) {
+    if let Some(bytes) = path_bytes(path) {
+        out.extend_from_slice(bytes);
+    } else {
+        out.extend_from_slice(display(path).as_bytes());
+    }
+}
+
 #[cfg(unix)]
 fn path_bytes(path: &Path) -> Option<&[u8]> {
     use std::os::unix::ffi::OsStrExt;

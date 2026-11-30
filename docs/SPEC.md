@@ -618,19 +618,22 @@ default, format-in-place action.
     exit `2`.
 - **FR-5.9** _(the machine-readable stream names files that open)_ On a platform
   whose filenames are byte strings, prim shall write a path to stdout as the
-  bytes the filesystem holds in three places: the `fmt --check` list, the same
-  list under `fmt --check-idempotence` (FR-5.3a), and both plain-text `lint`
-  finding shapes — the positioned `path:line:col` prefix and the coarse
-  `path: message` line. Two stdout writers are **not** covered and stay lossy:
-  the `fmt --diff` patch header and `prim explain`. Rendering through
-  `Path::display` replaces each byte that is not valid UTF-8 with U+FFFD, which
-  names a file that cannot be opened and breaks the documented
-  `prim fmt --check --since <REF> . | xargs` hook (#172). Where a format's
-  strings must be valid UTF-8, prim shall carry the bytes in a form that
-  round-trips rather than drop them: `path_encoded` in JSON (FR-5.8a) and a
-  percent-encoded `artifactLocation.uri` in SARIF (FR-5.8b). Human-facing output
-  on stderr stays lossy — it is prose for a reader, and a terminal cannot render
-  an undecodable byte.
+  bytes the filesystem holds in the `fmt --check` list, the same list under
+  `fmt --check-idempotence` (FR-5.3a), and both plain-text `lint` finding shapes
+  — the positioned `path:line:col` prefix and the coarse `path: message` line.
+  The same rule applies to the `---` and `+++` patch headers of `fmt --diff` and
+  `fix --diff`, and to the subject and `.editorconfig` origin paths in
+  `prim explain` (#183). Rendering through `Path::display` replaces each byte
+  that is not valid UTF-8 with U+FFFD, which names a different file. This breaks
+  the documented `prim fmt --check --since <REF> . | xargs` hook (#172) and can
+  make a patch apply to the wrong file or to none. A path that contains a
+  newline or a tab is not quoted in a diff header, as git would quote it, so
+  such a path is not represented faithfully there. Where a format's strings must
+  be valid UTF-8, prim shall carry the bytes in a form that round-trips rather
+  than drop them: `path_encoded` in JSON (FR-5.8a) and a percent-encoded
+  `artifactLocation.uri` in SARIF (FR-5.8b). Human-facing output on stderr stays
+  lossy — it is prose for a reader, and a terminal cannot render an undecodable
+  byte.
 - **FR-5.10** _(diagnostic registry)_ `prim registry --format json` shall emit
   one deterministic JSON document and exit `0`, without walking files, resolving
   repository configuration, or applying file-selection flags. A missing format

@@ -1,6 +1,7 @@
 //! Operating-mode dispatch over prim's formatting verbs (`fmt`/`lint`/`fix`,
 //! AD-0007) plus the one-shot `init` scaffolder.
 
+use std::io::Write;
 use std::path::Path;
 
 mod effect_plan;
@@ -206,7 +207,10 @@ fn run_explain(args: &ExplainArgs) -> i32 {
     match prim_fmt::classify(path) {
         Some(kind) => {
             let explanation = provenance::explain(path, kind);
-            print!("{}", explain::render(path, &explanation.settings));
+            std::io::stdout()
+                .lock()
+                .write_all(&explain::render(path, &explanation.settings))
+                .unwrap_or_else(|err| panic!("failed printing to stdout: {err}"));
             // Reporting an unrecognised `prim_mdlint_disable` id is the
             // command's job, not the query's: the reporter has to outlive a
             // single resolution for "once per run" to mean anything.
