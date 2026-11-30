@@ -2,6 +2,7 @@
 //! and `lint`: load and format every discovered file, then differ only in
 //! what each verb does with the (original, formatted) pair.
 
+use std::io::Write;
 use std::path::Path;
 
 use super::effect_plan::{self, PlannedOperation};
@@ -93,7 +94,10 @@ pub(super) fn run_fmt_paths(
             }
         } else if args.diff {
             // Print a unified diff of the pending change; write nothing (FR-5.3).
-            print!("{}", diff::unified(&path, &original, &formatted));
+            std::io::stdout()
+                .lock()
+                .write_all(&diff::unified(&path, &original, &formatted))
+                .unwrap_or_else(|err| panic!("failed printing to stdout: {err}"));
         } else if let Err(err) = write::atomic(&path, &formatted) {
             // Atomic write (FR-6.4): on failure the original is left intact.
             ui::error(&format!("{}: {err}", path.display()));
