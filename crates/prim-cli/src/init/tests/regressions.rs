@@ -4,7 +4,8 @@
 //!
 //! Split by what each test pins: [`placement`] is about where prim puts a
 //! write, [`reporting`] is about what prim says about the file it leaves
-//! behind. Both share the helpers below, and both carry the same rule: each
+//! behind, [`separators`] is about the blank lines around what it adds. All
+//! share the helpers below, and the first two carry the same rule: each
 //! test pins the **outcome** — the `prim_mdlint_strict` a representative
 //! path actually resolves to before and after the run, through the real
 //! `.editorconfig` cascade — rather than the bytes prim happened to write.
@@ -18,6 +19,7 @@ use crate::mdlint_policy;
 
 mod placement;
 mod reporting;
+mod separators;
 
 /// The tier `relative` resolves to under `dir`'s `.editorconfig`.
 fn strict_for(dir: &Path, relative: &str) -> bool {

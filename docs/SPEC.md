@@ -159,14 +159,19 @@ source-code formatter and has **no plugin system**.
 
   ```ini
   root = true
+
   [*.md]
   prim_mdlint_strict = false
+
   [docs/**.md]
   prim_mdlint_strict = true
+
   [docs/wip/**.md]
   prim_mdlint_strict = false
+
   [docs/archive/**.md]
   prim_mdlint_strict = false
+
   [**/SUMMARY.md]
   prim_mdlint_strict = false
   ```
@@ -201,17 +206,21 @@ source-code formatter and has **no plugin system**.
   missing section without moving existing bytes so the final relative order
   still reads `[*.md]` → strict glob → `[docs/wip/**.md]` → `[**/SUMMARY.md]`
   (appending at end-of-file only when no later prim section needs to stay after
-  it). `prim init` shall check each write against the file it would produce
-  before making it. For one representative path per canonical section it places
-  — a top-level file, a file under the strict glob, a file under `docs/wip/`
-  where that section applies, and a `SUMMARY.md` — it shall resolve
-  `prim_mdlint_strict` through EditorConfig's last-match-wins section order, and
-  shall make a write only when the path that write is meant to place resolves to
-  the value prim intended and every other representative path resolves exactly
-  as it did before the run. A write that fails that check shall not be made:
-  `prim init` shall print a warning naming the path that would resolve
-  differently and the value it would take, and shall still make whatever other
-  writes pass the check.
+  it). Each section it inserts shall be preceded by one blank line unless it
+  opens the file or a blank line is already there, and followed by one blank
+  line when content follows it; a key appended inside an existing section gets
+  no blank line. `prim init` shall never remove or rewrite a blank line already
+  in the file and shall not reformat existing sections. `prim init` shall check
+  each write against the file it would produce before making it. For one
+  representative path per canonical section it places — a top-level file, a file
+  under the strict glob, a file under `docs/wip/` where that section applies,
+  and a `SUMMARY.md` — it shall resolve `prim_mdlint_strict` through
+  EditorConfig's last-match-wins section order, and shall make a write only when
+  the path that write is meant to place resolves to the value prim intended and
+  every other representative path resolves exactly as it did before the run. A
+  write that fails that check shall not be made: `prim init` shall print a
+  warning naming the path that would resolve differently and the value it would
+  take, and shall still make whatever other writes pass the check.
 
   `root = true` stops EditorConfig's upward walk for every key and every file
   type, not just prim's own, so writing it into a nested directory drops

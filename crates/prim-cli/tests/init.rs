@@ -26,7 +26,7 @@ fn init_scaffolds_the_default_map_and_lint_resolves_it_end_to_end() {
 
     assert_eq!(
         fs::read_to_string(dir.path().join(".editorconfig")).unwrap(),
-        "root = true\n[*.md]\nprim_mdlint_strict = false\n[docs/**.md]\nprim_mdlint_strict = true\n[docs/wip/**.md]\nprim_mdlint_strict = false\n[docs/archive/**.md]\nprim_mdlint_strict = false\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n",
+        "root = true\n\n[*.md]\nprim_mdlint_strict = false\n\n[docs/**.md]\nprim_mdlint_strict = true\n\n[docs/wip/**.md]\nprim_mdlint_strict = false\n\n[docs/archive/**.md]\nprim_mdlint_strict = false\n\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n",
     );
 
     prim()
@@ -79,7 +79,7 @@ fn init_keeps_an_existing_strict_section_strict_when_it_backfills_the_floor() {
 
     assert_eq!(
         fs::read_to_string(dir.path().join(".editorconfig")).unwrap(),
-        "root = true\n[*.md]\nprim_mdlint_strict = false\n[docs/**.md]\nprim_mdlint_strict = true\n[docs/wip/**.md]\nprim_mdlint_strict = false\n[docs/archive/**.md]\nprim_mdlint_strict = false\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n",
+        "root = true\n\n[*.md]\nprim_mdlint_strict = false\n\n[docs/**.md]\nprim_mdlint_strict = true\n\n[docs/wip/**.md]\nprim_mdlint_strict = false\n\n[docs/archive/**.md]\nprim_mdlint_strict = false\n\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n",
     );
 
     prim()
@@ -165,7 +165,7 @@ fn init_adds_a_working_floor_section_when_an_existing_header_has_interior_whites
 
     let contents = fs::read_to_string(dir.path().join(".editorconfig")).unwrap();
     assert!(
-        contents.contains("[ *.md ]\n[*.md]\nprim_mdlint_strict = false\n"),
+        contents.contains("[ *.md ]\n\n[*.md]\nprim_mdlint_strict = false\n"),
         "the malformed header must be left exactly as written, with a real [*.md] \
          section added next to it rather than a key written inside it: {contents}"
     );
@@ -185,7 +185,7 @@ fn init_adds_a_working_floor_section_when_an_existing_header_has_interior_whites
         .expect("prim_mdlint_strict line present in output");
     assert!(strict_line.contains("= false"), "got: {strict_line}");
     assert!(
-        strict_line.ends_with(".editorconfig:4 [*.md])"),
+        strict_line.ends_with(".editorconfig:5 [*.md])"),
         "got: {strict_line}"
     );
 }
@@ -326,6 +326,51 @@ fn init_writes_crlf_when_the_editorconfig_declares_end_of_line_crlf() {
     assert!(
         text.split("\r\n").all(|line| !line.contains('\r')),
         "expected uniform CRLF, got {text:?}"
+    );
+}
+
+#[test]
+fn init_separates_the_sections_it_adds_with_a_blank_line_in_the_files_own_line_ending() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join(".editorconfig"),
+        "root = true\r\n\r\n[*]\r\nend_of_line = crlf\r\n\r\n[*.md]\r\nmax_line_length = 80\r\n",
+    )
+    .unwrap();
+
+    prim().arg("init").arg(dir.path()).assert().success();
+
+    assert_eq!(
+        fs::read_to_string(dir.path().join(".editorconfig")).unwrap(),
+        "root = true\r\n\r\n[*]\r\nend_of_line = crlf\r\n\r\n[*.md]\r\nmax_line_length = 80\r\nprim_mdlint_strict = false\r\n\r\n[docs/**.md]\r\nprim_mdlint_strict = true\r\n\r\n[docs/wip/**.md]\r\nprim_mdlint_strict = false\r\n\r\n[docs/archive/**.md]\r\nprim_mdlint_strict = false\r\n\r\n[**/SUMMARY.md]\r\nprim_mdlint_strict = false\r\n",
+    );
+}
+
+#[test]
+fn a_second_init_changes_nothing_in_a_file_the_first_one_merged_into() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join(".editorconfig"),
+        "root = true\n\n[*]\nindent_style = space\nindent_size = 2\n\n[*.md]\nmax_line_length = 80\n",
+    )
+    .unwrap();
+
+    prim().arg("init").arg(dir.path()).assert().success();
+    let once = fs::read_to_string(dir.path().join(".editorconfig")).unwrap();
+    prim()
+        .arg("init")
+        .arg(dir.path())
+        .assert()
+        .success()
+        .stderr(predicates::str::contains("already contains"));
+
+    assert_eq!(
+        fs::read_to_string(dir.path().join(".editorconfig")).unwrap(),
+        once
+    );
+    assert!(
+        once.contains("max_line_length = 80\nprim_mdlint_strict = false\n\n[docs/**.md]\n"),
+        "got: {once}"
     );
 }
 

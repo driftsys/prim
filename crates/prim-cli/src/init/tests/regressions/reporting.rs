@@ -126,8 +126,9 @@ fn route_6_a_value_that_is_neither_true_nor_false_is_reported() {
 #[test]
 fn a_defeated_sections_line_numbers_are_lines_of_the_file_prim_leaves_behind() {
     // prim adds the missing `[*.md]` floor at the top in the same run, which
-    // moves every section below it down two lines. A warning that quoted the
-    // lines prim read would send the reader to the wrong ones.
+    // moves every section below it down four lines: its own two, and a blank
+    // line on each side. A warning that quoted the lines prim read would send
+    // the reader to the wrong ones.
     //
     // This is also the narrow-override guard: `[docs/*.md]` agrees with
     // `[docs/**.md]` for docs/guide.md, so `[docs/**.md]` must stay silent —
@@ -145,12 +146,12 @@ fn a_defeated_sections_line_numbers_are_lines_of_the_file_prim_leaves_behind() {
         "{:?}",
         merged.actions
     );
-    // [**/SUMMARY.md] is line 8 as prim read it and line 10 as prim leaves it;
-    // [docs/*.md] is line 10 read and line 12 left.
+    // [**/SUMMARY.md] is line 8 as prim read it and line 12 as prim leaves it;
+    // [docs/*.md] is line 10 read and line 14 left.
     assert_eq!(merged.warnings.len(), 1, "{:?}", merged.warnings);
     assert!(
         merged.warnings[0].contains(
-            "[**/SUMMARY.md] (line 10) sets prim_mdlint_strict = false, but [docs/*.md] (line 12) \
+            "[**/SUMMARY.md] (line 12) sets prim_mdlint_strict = false, but [docs/*.md] (line 14) \
              comes after it and wins, so prim_mdlint_strict = true applies to docs/SUMMARY.md"
         ),
         "got: {}",
@@ -183,7 +184,7 @@ fn route_7_a_write_that_takes_a_path_off_an_explicit_section_says_so() {
     let warnings = warnings_of_glob(dir.path(), "**.md");
     assert!(
         warnings.contains(
-            "[*.md] (line 2) sets prim_mdlint_strict = false, but [**.md] (line 4) comes after it \
+            "[*.md] (line 2) sets prim_mdlint_strict = false, but [**.md] (line 5) comes after it \
              and wins, so prim_mdlint_strict = true applies to README.md instead"
         ),
         "got: {warnings}"
