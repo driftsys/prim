@@ -66,6 +66,23 @@ const KEY_ON: &str =
     "root = true\n[*.md]\nmax_line_length = 80\nprim_mdlint_report_line_length = true\n";
 
 #[test]
+fn a_long_definition_line_is_reported_but_is_not_format_drift() {
+    let (_dir, file) = project(
+        KEY_ON,
+        "# T\n\nTerm\n: a definition line that is clearly longer than the eighty column budget on purpose so that MD013 reports it\n",
+    );
+
+    prim()
+        .arg("lint")
+        .arg(&file)
+        .assert()
+        .code(1)
+        .stdout(predicates::str::contains("[MD013]"));
+    // The formatter keeps the line as written, so it is never drift.
+    prim().arg("fmt").arg("--check").arg(&file).assert().code(0);
+}
+
+#[test]
 fn a_long_table_row_is_never_reported() {
     let (_dir, file) = project(
         KEY_ON,
