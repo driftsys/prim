@@ -68,3 +68,44 @@ cannot match text the author wrote.
 - A definition line after a blank line is a separate paragraph and is wrapped as
   prose.
 - The result is stable under repeated formatting.
+
+## Pinned edge cases
+
+`crates/prim-fmt/tests/definition_list_edge_cases.rs` pins these cases, each
+followed by a line that dprint rewrites. That line makes dprint return changed
+text, so the test covers the branch where the guard restores the paragraph in
+dprint's rewritten document. The restore step also runs when dprint changes
+nothing.
+
+- A definition line indented with a tab is kept as written, also with CRLF line
+  endings.
+- A tab-indented continuation line after a definition is kept as written.
+- A tab counts as four columns, so a tab-indented `- not a list` after a
+  definition is a continuation, as is the same line with four spaces.
+- `Term` followed by `:def`, with no space after the colon, is not a definition
+  and is joined as prose: `Term :def`. A colon followed by a tab is not a
+  definition either: `Term :<tab>def`.
+- A term that starts with a list marker keeps its lazy definition on a separate
+  line and indents it into the item: `- Term` then `: def`. A tab-indented
+  definition under such a term is indented the same way.
+- A term that starts with a quote marker keeps its lazy definition on a separate
+  line and quotes it: `> Term` then `> : def`. A tab after the quote marker
+  becomes a space.
+- An HTML block between the term and the definition (`<div>` or an HTML comment)
+  is kept as written while the term, the HTML lines and the definition line are
+  in one paragraph with no blank line. dprint itself lets an HTML block
+  interrupt a paragraph. The guard does not stop at an HTML block, so the HTML
+  lines join the guarded paragraph, the sentinel replaces the whole paragraph,
+  and dprint never parses them.
+- A blank line inside the HTML block ends the guarded paragraph. That paragraph
+  then holds no definition line, so dprint formats the text as it does without
+  the guard and puts a blank line between the term and the HTML block.
+
+`prim lint` reports MD013 on a long definition line when
+`prim_mdlint_report_line_length` is on, and `prim fmt --check` still passes on
+that file, so a long definition line is never format drift.
+
+The fixture `check_passes_on_a_definition_list` in
+`crates/prim-cli/tests/markdown.rs` is written by hand. Replacing it with real
+`markspec fmt` output is deferred until the installed `markspec` keeps
+definition lists (driftsys/markspec#1010).
