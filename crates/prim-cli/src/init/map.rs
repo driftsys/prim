@@ -7,10 +7,11 @@
 
 use std::collections::BTreeMap;
 
+use super::layout::Layout;
 use super::outcome;
 use super::sections::{
     Bound, SectionSpec, bool_word, governing, has_top_level_root, header_lines, key_line,
-    lower_bound, matching_sections, push_insert, section_block, split_lines, upper_bound,
+    lower_bound, matching_sections, section_block, split_lines, upper_bound,
 };
 use super::{EVERYTHING_GLOB, MDLINT_STRICT_KEY, WORKING_MEMORY};
 
@@ -188,20 +189,16 @@ pub(super) fn checked_scaffold(strict_glob: &str) -> Result<String, Vec<String>>
 }
 
 /// The canonical map as a file: `root = true`, then every section, in
-/// canonical order. Deliberately private — [`checked_scaffold`] is the only
-/// way to obtain this text, so no caller can write a map prim has not checked.
+/// canonical order, each followed by a blank line except the last. Deliberately
+/// private — [`checked_scaffold`] is the only way to obtain this text, so no
+/// caller can write a map prim has not checked.
 fn render_scaffold(specs: &[SectionSpec<'_>]) -> String {
     let sections = specs
         .iter()
-        .map(|spec| {
-            format!(
-                "[{}]\n{MDLINT_STRICT_KEY} = {}\n",
-                spec.glob,
-                bool_word(spec.value)
-            )
-        })
-        .collect::<String>();
-    format!("root = true\n{sections}")
+        .map(|spec| section_block(spec.glob, spec.value))
+        .collect::<Vec<_>>()
+        .join("\n");
+    format!("root = true\n\n{sections}")
 }
 
 /// Every way `text` fails to resolve the way `specs` say it should.
@@ -282,7 +279,8 @@ pub(super) fn merge(existing: &str, strict_glob: &str) -> MergeResult {
     let kept = safe_writes(&plan, &specs, existing, &lines, added_root);
     // Line numbers are shown to somebody reading the file prim is about to
     // leave behind, not the one it read: prim's own inserts move them.
-    let line_of = |index: usize| final_line(&plan, kept, added_root, index);
+    let (_, final_lines) = assemble(&plan, kept, &lines, added_root);
+    let line_of = |index: usize| final_lines[index];
 
     // Keyed by spec index so refusals read in canonical order however they
     // were found.
@@ -342,7 +340,7 @@ pub(super) fn merge(existing: &str, strict_glob: &str) -> MergeResult {
         // set prim kept — otherwise `safe_writes` would have kept it too —
         // so this always finds the violation to report.
         let with_write = kept | (1 << position);
-        let candidate = render(&plan, with_write, existing, &lines, added_root);
+        let candidate = render(&plan, with_write, &lines, added_root);
         let found = outcome::violations(
             &specs,
             &written_specs(&plan, with_write, specs.len()),
@@ -367,7 +365,7 @@ pub(super) fn merge(existing: &str, strict_glob: &str) -> MergeResult {
     let contents = if actions.is_empty() {
         existing.to_string()
     } else {
-        render(&plan, kept, existing, &lines, added_root)
+        render(&plan, kept, &lines, added_root)
     };
 
     // Asked of the file prim is leaving behind, not the one it read: a
@@ -403,27 +401,13 @@ fn safe_writes(
     let mut masks: Vec<u32> = (0..1u32 << plan.len()).collect();
     masks.sort_by_key(|mask| (std::cmp::Reverse(mask.count_ones()), *mask));
     for mask in masks {
-        let candidate = render(plan, mask, existing, lines, added_root);
+        let candidate = render(plan, mask, lines, added_root);
         let written = written_specs(plan, mask, specs.len());
         if outcome::violations(specs, &written, existing, &candidate).is_empty() {
             return mask;
         }
     }
     0
-}
-
-/// The 1-indexed line that line `index` of the file prim read ends up on once
-/// the writes `mask` selects are applied. A warning that names a line has to
-/// name a line of the file prim leaves behind.
-fn final_line(plan: &[PlannedWrite], mask: u32, added_root: bool, index: usize) -> usize {
-    let inserted: usize = plan
-        .iter()
-        .enumerate()
-        .filter(|(position, write)| mask & (1 << position) != 0 && write.at <= index)
-        .map(|(_, write)| write.text.lines().count())
-        .sum();
-    let root_lines = if added_root { 2 } else { 0 };
-    index + 1 + inserted + root_lines
 }
 
 /// Which canonical sections `mask` writes, as one flag per spec.
@@ -438,33 +422,50 @@ fn written_specs(plan: &[PlannedWrite], mask: u32, spec_count: usize) -> Vec<boo
 }
 
 /// The file prim would write if it made exactly the writes `mask` selects.
-fn render(
+fn render(plan: &[PlannedWrite], mask: u32, lines: &[&str], added_root: bool) -> String {
+    assemble(plan, mask, lines, added_root).0
+}
+
+/// The file prim would write if it made exactly the writes `mask` selects,
+/// and the 1-indexed line each line of the file prim read ends up on in it. A
+/// warning that names a line has to name a line of the file prim leaves behind.
+///
+/// A section prim adds is set apart from the content on both sides by one
+/// blank line, the way a person lays out an `.editorconfig`: before it, unless
+/// the previous line is already blank or it opens the file, and after it,
+/// unless it closes the file or a blank line follows. A key added to an
+/// existing section gets no blank line, because it belongs inside that section.
+fn assemble(
     plan: &[PlannedWrite],
     mask: u32,
-    existing: &str,
     lines: &[&str],
     added_root: bool,
-) -> String {
-    let mut inserts: BTreeMap<usize, Vec<String>> = BTreeMap::new();
+) -> (String, Vec<usize>) {
+    let mut inserts: BTreeMap<usize, Vec<&PlannedWrite>> = BTreeMap::new();
     for (position, write) in plan.iter().enumerate() {
         if mask & (1 << position) != 0 {
-            push_insert(&mut inserts, write.at, write.text.clone(), existing, lines);
+            inserts.entry(write.at).or_default().push(write);
         }
     }
 
-    let mut contents = String::new();
+    let mut layout = Layout::new();
     if added_root {
-        contents.push_str("root = true\n\n");
+        // A blank first line of the file is the separator after `root = true`.
+        let is_blank_first_line = lines.first().is_some_and(|line| line.trim().is_empty());
+        if is_blank_first_line {
+            layout.push("root = true\n", false, false);
+        } else {
+            layout.push("root = true\n\n", false, true);
+        }
     }
+    let mut final_lines = Vec::with_capacity(lines.len());
     for index in 0..=lines.len() {
-        if let Some(pending) = inserts.get(&index) {
-            for addition in pending {
-                contents.push_str(addition);
-            }
+        for write in inserts.get(&index).into_iter().flatten() {
+            layout.push(&write.text, write.creates_section, false);
         }
         if let Some(line) = lines.get(index) {
-            contents.push_str(line);
+            final_lines.push(layout.push(line, false, line.trim().is_empty()));
         }
     }
-    contents
+    (layout.contents, final_lines)
 }

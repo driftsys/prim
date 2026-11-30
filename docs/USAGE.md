@@ -337,14 +337,19 @@ mdBook is detected:
 
 ```ini
 root = true
+
 [*.md]
 prim_mdlint_strict = false
+
 [docs/**.md]
 prim_mdlint_strict = true
+
 [docs/wip/**.md]
 prim_mdlint_strict = false
+
 [docs/archive/**.md]
 prim_mdlint_strict = false
+
 [**/SUMMARY.md]
 prim_mdlint_strict = false
 ```
@@ -381,7 +386,11 @@ unrelated content:
   moving existing bytes so the final prim-managed order still reads `[*.md]` →
   strict glob → `[docs/wip/**.md]` → `[docs/archive/**.md]` → `[**/SUMMARY.md]`
   (falling back to end-of-file only when no later prim-managed section needs to
-  stay after it)
+  stay after it); each block prim inserts is separated by one blank line from
+  the content before it (unless it opens the file or a blank line is already
+  there) and by one blank line from the content after it; prim never removes or
+  rewrites a blank line already in the file and does not reformat existing
+  sections
 - if a section is missing and the file's own existing section order already
   contradicts that canonical order — for example an existing `[**/SUMMARY.md]`
   written before the strict glob — there is no position left for the missing

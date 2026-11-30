@@ -16,7 +16,7 @@ fn scaffold(strict_glob: &str) -> String {
 fn scaffold_matches_the_default_contract() {
     assert_eq!(
         scaffold("docs/**.md"),
-        "root = true\n[*.md]\nprim_mdlint_strict = false\n[docs/**.md]\nprim_mdlint_strict = true\n[docs/wip/**.md]\nprim_mdlint_strict = false\n[docs/archive/**.md]\nprim_mdlint_strict = false\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n"
+        "root = true\n\n[*.md]\nprim_mdlint_strict = false\n\n[docs/**.md]\nprim_mdlint_strict = true\n\n[docs/wip/**.md]\nprim_mdlint_strict = false\n\n[docs/archive/**.md]\nprim_mdlint_strict = false\n\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n"
     );
 }
 
@@ -27,7 +27,7 @@ fn scaffold_places_every_section_in_order_for_a_custom_strict_glob() {
     // non-default mdBook `src` directory such as `guide`.
     assert_eq!(
         scaffold("guide/**.md"),
-        "root = true\n[*.md]\nprim_mdlint_strict = false\n[guide/**.md]\nprim_mdlint_strict = true\n[docs/wip/**.md]\nprim_mdlint_strict = false\n[docs/archive/**.md]\nprim_mdlint_strict = false\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n"
+        "root = true\n\n[*.md]\nprim_mdlint_strict = false\n\n[guide/**.md]\nprim_mdlint_strict = true\n\n[docs/wip/**.md]\nprim_mdlint_strict = false\n\n[docs/archive/**.md]\nprim_mdlint_strict = false\n\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n"
     );
 }
 
@@ -43,7 +43,7 @@ fn scaffold_skips_the_docs_wip_exemption_when_the_strict_glob_is_docs_wip() {
 
     assert_eq!(
         content,
-        "root = true\n[*.md]\nprim_mdlint_strict = false\n[docs/wip/**.md]\nprim_mdlint_strict = true\n[docs/archive/**.md]\nprim_mdlint_strict = false\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n"
+        "root = true\n\n[*.md]\nprim_mdlint_strict = false\n\n[docs/wip/**.md]\nprim_mdlint_strict = true\n\n[docs/archive/**.md]\nprim_mdlint_strict = false\n\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n"
     );
     assert_eq!(
         content.matches("[docs/wip/**.md]").count(),
@@ -114,10 +114,10 @@ fn a_strict_glob_that_covers_every_directory_has_no_floor_section() {
     // whole repository to be.
     assert_eq!(
         scaffold("**.md"),
-        "root = true\n[**.md]\nprim_mdlint_strict = true\n[docs/wip/**.md]\nprim_mdlint_strict = false\n[docs/archive/**.md]\nprim_mdlint_strict = false\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n"
+        "root = true\n\n[**.md]\nprim_mdlint_strict = true\n\n[docs/wip/**.md]\nprim_mdlint_strict = false\n\n[docs/archive/**.md]\nprim_mdlint_strict = false\n\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n"
     );
 
-    let merged = merge("root = true\n[**.md]\n", "**.md");
+    let merged = merge("root = true\n\n[**.md]\n", "**.md");
 
     assert_eq!(merged.contents, scaffold("**.md"));
     assert!(merged.warnings.is_empty(), "{:?}", merged.warnings);
