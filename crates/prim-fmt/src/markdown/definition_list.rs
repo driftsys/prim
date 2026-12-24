@@ -188,15 +188,18 @@ fn is_one_paragraph(text: &str) -> bool {
 fn restored_lines((column, lines): &(usize, Vec<String>), prefix: &str) -> Vec<String> {
     // On the lines after the first, quote markers stay, a footnote label becomes
     // four spaces, and every other marker becomes a space.
-    let (outer, footnote) = match prefix.find("[^") {
-        Some(label) => (&prefix[..label], "    "),
-        None => (prefix, ""),
-    };
-    let mut indent: String = outer
+    let label = prefix.find("[^").and_then(|start| {
+        let end = start + prefix[start..].find("]: ")? + 3;
+        Some(start..end)
+    });
+    let mut unlabelled = prefix.to_string();
+    if let Some(label) = label {
+        unlabelled.replace_range(label, "    ");
+    }
+    let indent: String = unlabelled
         .chars()
         .map(|c| if c == '>' || c == '\t' { c } else { ' ' })
         .collect();
-    indent.push_str(footnote);
     let last = lines.len() - 1;
     lines
         .iter()
@@ -227,9 +230,8 @@ fn restored_lines((column, lines): &(usize, Vec<String>), prefix: &str) -> Vec<S
 
 impl Guarded {
     /// Put the hidden colons back, and the kept lines in place of each
-    /// sentinel line of `formatted`. A sentinel that dprint moved onto a line
-    /// with other text is not replaced; the check after formatting then
-    /// refuses the file.
+    /// sentinel line of `formatted`. A sentinel with text after it
+    /// is not replaced; the check after formatting then refuses the file.
     pub(super) fn restore(&self, formatted: &str) -> String {
         let formatted = formatted.replace(self.colon, ":");
         if self.paragraphs.is_empty() {
@@ -602,6 +604,8 @@ mod tests {
             "- ***\n  Term\n  : def\n",
             "- a\n  ***\n  Term\n  : def\n  more\n",
             "[^long-label]: Some text\n    : more\n\nx[^long-label]\n",
+            "> [^note]: Term\n>     : d\n>\n> x[^note]\n",
+            "[^note]: > - Term\n    >   : d\n\nx[^note]\n",
             "Term\n\n: d\n\n    code   x\n    y\n",
         ] {
             assert_eq!(fmt(source), source);
