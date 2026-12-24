@@ -142,3 +142,16 @@ fn check_passes_on_a_definition_list() {
         "# T\n\nTerm\n: first line\nsecond line.\n"
     );
 }
+
+#[test]
+fn fmt_keeps_the_brackets_that_a_link_needs() {
+    // Issue #243: without the angle brackets, neither line holds a link.
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("l.md");
+    let content = "# T\n\n[a](<b c.md>)\n\n[a](<b(c.md>)\n";
+    fs::write(&file, content).unwrap();
+
+    prim().arg("fmt").arg(&file).assert().code(0);
+    assert_eq!(fs::read_to_string(&file).unwrap(), content);
+    prim().arg("fmt").arg("--check").arg(&file).assert().code(0);
+}

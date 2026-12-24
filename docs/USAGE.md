@@ -1001,9 +1001,9 @@ Scope notes:
 > preserved), YAML (canonical layout with anchors/aliases and block scalar
 > styles preserved), and Markdown (ATX headings, normalized lists/tables, and
 > prose hard-wrapped to `max_line_length` with guardrails — inline code, links,
-> tables, and fenced code are never broken, and fenced code is preserved
-> verbatim). All formats preserve comments and never reorder. See the
-> [Specification](SPEC.md).
+> tables, and fenced code are never broken, a link destination with a space
+> keeps its angle brackets, and fenced code is preserved verbatim). All formats
+> preserve comments and never reorder. See the [Specification](SPEC.md).
 
 ## Format notes
 
