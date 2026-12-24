@@ -71,9 +71,9 @@ destinations and titles differs from the source, no link of the file is hidden.
 - In a table, a delimiter cell can be one column too narrow for each ideographic
   space (U+3000) in a hidden link, because the placeholder is one column wide.
   The next run can correct the width.
-- A file is refused as not stable when a footnote reference stands on the line
-  after a link, because the space before it is lost on the second run:
-  `[t](<b c>)`, line break, `[^1]`.
+- A file is refused (AD-0023) when a footnote reference stands on the line after
+  a link, because the space before it is lost on the second run: `[t](<b c>)`,
+  line break, `[^1]`.
 - In each run of the formatter, a file that holds an inline link is parsed one
   more time, and a file with a hidden link three more times.
 - The guard is temporary. Remove it when the plugin is upgraded, because later

@@ -31,12 +31,19 @@ in the same order, with the same text, link destinations, titles and link
 reference definitions. These differences do not count, because prim makes them
 on purpose:
 
-- a run of white space in text or in a code span equals one space
+- a run of white space in text or in a code span equals one space, unless the
+  run holds only other characters than ASCII white space, such as U+00A0
 - white space at the end of a line, except a hard line break
-- empty lines at the end of a code block or an HTML block
-- the indentation of an HTML block; when the block holds `<pre>` or
-  `<textarea>`, only the indentation of its first line
+- empty lines at the end of a code block, an HTML block or front matter, except
+  front matter with a block scalar that keeps them (`|+`)
+- the indentation of an HTML block; when the block holds `<pre>`, `<textarea>`,
+  `<script>` or `white-space`, only the indentation of its first line
+- the case of the letter in a task marker, `[X]`
 - the line ending
+
+The check does not use the task list option of the parser. With it, the parser
+drops the marker of an item that does not start with a paragraph. The plugin
+uses the same parser, so the check would not see that loss.
 
 A file that fails is reported under FR-6.3's grading: an error for a named file,
 a warning in a directory walk. A walk therefore still formats the other files.

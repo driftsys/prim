@@ -1,6 +1,7 @@
 //! The path-discovery pipeline shared by `fmt`, `fmt --check-idempotence`,
-//! and `lint`: load and format every discovered file, then differ only in
-//! what each verb does with the (original, formatted) pair.
+//! and `lint`: load and format every discovered file (`lint` does not format
+//! Markdown), then differ only in what each verb does with the (original,
+//! formatted) pair.
 
 use std::path::Path;
 

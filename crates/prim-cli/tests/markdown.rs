@@ -179,7 +179,9 @@ fn a_named_file_whose_meaning_would_change_is_an_error_and_unchanged() {
             .arg(&file)
             .assert()
             .code(2)
-            .stderr(predicates::str::contains("doc.md: not formatted"));
+            .stderr(predicates::str::contains(
+                "doc.md: not formatted, because the result would change the meaning",
+            ));
         assert_eq!(fs::read_to_string(&file).unwrap(), REFUSED, "{args:?}");
     }
 }
@@ -214,17 +216,21 @@ fn stdin_whose_meaning_would_change_is_returned_unchanged() {
 
 #[test]
 fn a_file_that_prim_refuses_to_format_is_still_linted() {
-    let dir = tempfile::tempdir().unwrap();
-    let file = dir.path().join("doc.md");
-    fs::write(&file, format!("{REFUSED}\n[b](#missing)\n")).unwrap();
+    // The first result has another meaning, and the second is not stable.
+    for refused in [REFUSED, "` `` `\n"] {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("doc.md");
+        fs::write(&file, format!("{refused}\n[b](#missing)\n")).unwrap();
 
-    for path in [dir.path(), file.as_path()] {
-        prim()
-            .arg("lint")
-            .arg(path)
-            .assert()
-            .code(1)
-            .stdout(predicates::str::contains("MD051"))
-            .stderr(predicates::str::contains("not formatted").not());
+        prim().arg("fmt").arg(&file).assert().code(2);
+        for path in [dir.path(), file.as_path()] {
+            prim()
+                .arg("lint")
+                .arg(path)
+                .assert()
+                .code(1)
+                .stdout(predicates::str::contains("MD051"))
+                .stderr(predicates::str::contains("not formatted").not());
+        }
     }
 }

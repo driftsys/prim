@@ -10,9 +10,8 @@ single static binary that tidies the files no other formatter owns.
 - **One canonical style** — honors `.editorconfig`, nothing else. No
   `prim.toml`.
 - **Semantics-preserving** — never reorders keys, entries, or array elements.
-- **Safe by default** — unparseable or non-UTF-8 files, and Markdown files whose
-  meaning formatting would change, are left untouched and reported; writes are
-  atomic.
+- **Safe by default** — unparseable or non-UTF-8 files, and Markdown files that
+  prim cannot format safely, are left untouched and reported; writes are atomic.
 
 > **Status:** v1 complete — all v1 requirements (FR-1 through FR-6) are
 > implemented: recursive discovery, whitespace hygiene, `.editorconfig` style
