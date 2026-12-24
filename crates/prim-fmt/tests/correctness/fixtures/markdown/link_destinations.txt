@@ -1,0 +1,48 @@
+-- input --
+# Links
+
+[a](<b c.md>), [a](<b(c.md>), [a](<b c.md> "t"), [a](b\(c.md), [a](b&#32;c.md).
+
+[a](<b.md>), [a](<b(c)d.md>), [a](<>), [a](b.md 'T').
+
+These words fill the line almost to its end so that [a link](<my long file name.md>) must move.
+
+> - quoted [a](<b c.md>)
+>   1. nested [a](<d e.md>)
+
+[![image](<i j.png>) and `code]`](<b c.md>) and [text on
+two lines](<d e.md>).
+
+| Link | Pipe |
+| - | - |
+| [a](<b c.md>) | [a](<b\|c d.md>) |
+
+`[a](<b c.md>)`
+
+```text
+[a](<b c.md>)
+```
+-- expected --
+# Links
+
+[a](<b c.md>), [a](<b(c.md>), [a](<b c.md> "t"), [a](b\(c.md), [a](b&#32;c.md).
+
+[a](b.md), [a](b(c)d.md), [a](), [a](b.md "T").
+
+These words fill the line almost to its end so that
+[a link](<my long file name.md>) must move.
+
+> - quoted [a](<b c.md>)
+>   1. nested [a](<d e.md>)
+
+[![image](<i j.png>) and `code]`](<b c.md>) and [text on two lines](<d e.md>).
+
+| Link          | Pipe             |
+| ------------- | ---------------- |
+| [a](<b c.md>) | [a](<b\|c d.md>) |
+
+`[a](<b c.md>)`
+
+```text
+[a](<b c.md>)
+```

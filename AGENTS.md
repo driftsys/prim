@@ -115,7 +115,8 @@ man pages), `yansi` (colour), `ignore` (recursive file discovery).
 When bumping a `dprint-*` dependency, re-check the `[profile.dev.package.*]`
 debug-assertion overrides in the workspace `Cargo.toml`: each comment names the
 regression tests to run before deciding whether the override is still needed
-(AD-0006).
+(AD-0006). An upgrade of `dprint-plugin-markdown` past 0.23.0 also removes the
+inline-link guard of `prim-fmt` (AD-0022 lists the steps).
 
 ## Workflow
 

@@ -114,6 +114,42 @@ fn spec_cases_preserve_yaml_data_model() {
     }
 }
 
+/// Destination and title of every inline link, in order.
+fn inline_links(text: &str) -> Vec<(String, String)> {
+    use pulldown_cmark::{Event, LinkType, Options, Parser, Tag};
+    Parser::new_ext(text, Options::ENABLE_TABLES)
+        .filter_map(|event| match event {
+            Event::Start(Tag::Link {
+                link_type: LinkType::Inline,
+                dest_url,
+                title,
+                ..
+            }) => Some((dest_url.to_string(), title.to_string())),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn spec_cases_preserve_inline_links() {
+    let mut links = 0;
+    for (kind, case) in load_cases() {
+        if kind != FileKind::Markdown {
+            continue;
+        }
+        let actual = format(kind, &case.input, &case.style).expect("formats");
+        let before = inline_links(&case.input);
+        assert_eq!(
+            before,
+            inline_links(&actual),
+            "links changed: {}",
+            case.name
+        );
+        links += before.len();
+    }
+    assert!(links > 10, "only {links} inline links in the fixtures");
+}
+
 #[test]
 fn formatted_markdown_never_reports_its_own_line_length() {
     // FR-3.2d's load-bearing promise: `prim_mdlint_report_line_length` measures
