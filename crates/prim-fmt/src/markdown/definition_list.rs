@@ -16,6 +16,8 @@ use std::ops::Range;
 
 use pulldown_cmark::{Event, Options, Parser, Tag, TagEnd};
 
+use super::meaning::split_front_matter;
+
 /// The block extensions that dprint reads too.
 const EXTENSIONS: Options = Options::ENABLE_TABLES.union(Options::ENABLE_FOOTNOTES);
 
@@ -52,8 +54,18 @@ fn is_inline_end(tag: &TagEnd) -> bool {
     )
 }
 
-/// The paragraphs, headings and HTML blocks of `source`, in order.
+/// The paragraphs, headings and HTML blocks of `source`, in order. Front matter
+/// is not Markdown and has none.
 fn blocks(source: &str) -> Vec<(Block, Range<usize>)> {
+    let body = split_front_matter(source).1;
+    let start = source.len() - body.len();
+    body_blocks(body)
+        .into_iter()
+        .map(|(block, range)| (block, range.start + start..range.end + start))
+        .collect()
+}
+
+fn body_blocks(source: &str) -> Vec<(Block, Range<usize>)> {
     let mut blocks = Vec::new();
     // Whether each open block is a list item. The parser gives no paragraph
     // for the text of a tight list item, so that text is collected here.
@@ -64,6 +76,7 @@ fn blocks(source: &str) -> Vec<(Block, Range<usize>)> {
         let boundary = match &event {
             Event::Start(tag) => !is_inline(tag),
             Event::End(tag) => !is_inline_end(tag),
+            Event::Rule => true,
             _ => false,
         };
         if boundary && let Some(text) = item_text.take() {
@@ -87,6 +100,7 @@ fn blocks(source: &str) -> Vec<(Block, Range<usize>)> {
                 open.pop();
                 html = None;
             }
+            Event::Rule => html = None,
             // The parser reports the indentation of an HTML block as a text
             // event with an empty range.
             Event::Text(indent)
@@ -172,12 +186,17 @@ fn is_one_paragraph(text: &str) -> bool {
 /// The lines of a kept paragraph, written after `prefix`: the container prefix
 /// that dprint gave the sentinel line.
 fn restored_lines((column, lines): &(usize, Vec<String>), prefix: &str) -> Vec<String> {
-    // On the lines after the first, quote markers stay and every other marker
-    // becomes a space.
-    let indent: String = prefix
+    // On the lines after the first, quote markers stay, a footnote label becomes
+    // four spaces, and every other marker becomes a space.
+    let (outer, footnote) = match prefix.find("[^") {
+        Some(label) => (&prefix[..label], "    "),
+        None => (prefix, ""),
+    };
+    let mut indent: String = outer
         .chars()
         .map(|c| if c == '>' || c == '\t' { c } else { ' ' })
         .collect();
+    indent.push_str(footnote);
     let last = lines.len() - 1;
     lines
         .iter()
@@ -573,5 +592,63 @@ mod tests {
             fmt(" Term\n : first\n    - not a list\n"),
             "Term : first - not a list\n"
         );
+    }
+
+    #[test]
+    fn a_definition_list_is_kept_in_each_place() {
+        for source in [
+            "**Term**\n: a [link](u) and `code`\n",
+            "- **Term**\n  : def\n  more\n",
+            "- ***\n  Term\n  : def\n",
+            "- a\n  ***\n  Term\n  : def\n  more\n",
+            "[^long-label]: Some text\n    : more\n\nx[^long-label]\n",
+            "Term\n\n: d\n\n    code   x\n    y\n",
+        ] {
+            assert_eq!(fmt(source), source);
+        }
+    }
+
+    #[test]
+    fn a_table_ends_a_definition_list() {
+        assert_eq!(
+            fmt("Term\n: d\n| a | b |\n|---|---|\n| 1 | 2 |\n"),
+            "Term\n: d\n\n| a | b |\n| - | - |\n| 1 | 2 |\n"
+        );
+    }
+
+    #[test]
+    fn a_marker_before_a_line_feed_is_hidden() {
+        assert_eq!(
+            fmt("Term\n\n:\nd\n\n    code   x\n    y\n"),
+            "Term\n\n: d\n\n    code   x\n    y\n"
+        );
+    }
+
+    #[test]
+    fn tab_indentation_becomes_spaces() {
+        for (source, formatted) in [
+            ("- a\n\n\t<!-- c -->\n", "- a\n\n  <!-- c -->\n"),
+            (
+                "- item\n\n\tTerm\n\t: def\n\t: more\n",
+                "- item\n\n  Term\n  : def\n  : more\n",
+            ),
+            ("-\tTerm\n\t: def\n\tmore\n", "- Term\n  : def\n  more\n"),
+        ] {
+            assert_eq!(fmt(source), formatted);
+        }
+    }
+
+    #[test]
+    fn front_matter_is_not_read_as_markdown() {
+        for source in [
+            "---\ndescription: |\n  <p>Hello</p>\n---\n\n# Title\n",
+            "---\nd: |\n  Use:\n\n  <example>\n  Context: x\n  </example>\n---\n\nbody\n",
+            "+++\nd = '''\n  <p>x</p>\n'''\n+++\n\nx\n",
+            "---\nTerm\n: d\n---\n\nTerm\n: d\n",
+        ] {
+            assert_eq!(fmt(source), source);
+        }
+        let crlf = "---\r\nd: |\r\n  <p>Hello</p>\r\n---\r\n\r\n# T\r\n";
+        assert_eq!(fmt(crlf), crlf.replace("\r\n", "\n"));
     }
 }

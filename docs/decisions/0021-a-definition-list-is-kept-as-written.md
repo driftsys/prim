@@ -58,8 +58,8 @@ spaces.
 
 `pulldown-cmark` finds the paragraphs, so the guard does not decide itself where
 a paragraph, a fence or a list item starts and ends. The sentinel carries a
-nonce, so it cannot match text the author wrote. Only a whole line that holds
-the container prefix and the sentinel is replaced.
+nonce, so it cannot match text the author wrote. A line that ends with the
+sentinel is replaced, and the text before the sentinel is its container prefix.
 
 A paragraph is kept as written only when its lines, at their new indentation,
 are still one paragraph. An indented `- a` in a definition is text, but at the

@@ -24,8 +24,8 @@ dependency of `prim-fmt`, in a `markdown` module. `prim_fmt::format` dispatches
   tagged `markdown` or `md`.
 - dprint's defaults give FR-1.1 canonical output (ATX headings, dash list
   markers, padded tables, normalized blank lines) and its wrapper honors the
-  FR-1.1a guardrails (inline code atomic, links not split, tables/code not
-  wrapped, hard breaks preserved).
+  FR-1.1a guardrails (links not split, tables/code not wrapped, hard breaks
+  preserved). Inline code stays atomic with the `wrap_code_spans` setting below.
 - CommonMark accepts any input, but the plugin refuses 64 or more nested blocks
   with `FormatError::Parse`. prim also refuses a result that changes the meaning
   or is not stable (AD-0023).
@@ -44,7 +44,7 @@ Each of the 652 examples of the CommonMark specification 0.31.2 is formatted by
 | Examples                     | 0.22.1 | 0.31.1 |
 | ---------------------------- | -----: | -----: |
 | Refused                      |     65 |      1 |
-| White space in code or a tag |      7 |      4 |
+| White space in code or a tag |      8 |      4 |
 
 Both columns include the guards of prim and the check of AD-0023, which refuses
 a result that changes the meaning. The refused example is a link title that

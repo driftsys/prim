@@ -25,9 +25,9 @@ fn line_feeds(text: &str) -> String {
     text.replace("\r\n", "\n").replace('\r', "\n")
 }
 
-/// Task lists are not enabled: with the option, the parser drops the marker of an
-/// item that does not start with a paragraph. Without it a marker is text, so its
-/// loss counts.
+/// Task lists are not enabled: with the option, the parser gives no marker for an
+/// item that starts with a table. Without it a marker is text, so its loss
+/// counts.
 fn meaning(source: &str) -> Vec<String> {
     let (front_matter, source) = split_front_matter(source);
     let options =
@@ -123,7 +123,7 @@ fn meaning(source: &str) -> Vec<String> {
 
 /// The front matter that starts the document, and the rest of the document. A
 /// fence before an empty line or another fence does not start front matter.
-fn split_front_matter(source: &str) -> (String, &str) {
+pub(super) fn split_front_matter(source: &str) -> (String, &str) {
     let Some((first, rest)) = source.split_once('\n') else {
         return (String::new(), source);
     };

@@ -3,11 +3,12 @@
 ## Status
 
 Superseded by the upgrade of the plugin to 0.31 (AD-0006), which keeps the
-brackets and escapes of these links. White space at the ends of a title is
-dropped. The guard described here was removed before a release contained it.
-Closed #243. Breaking by the AGENTS.md rule: prim's canonical output changes for
-a file that holds an inline link which `dprint-plugin-markdown` 0.22 would write
-in a form that may not be the same link.
+brackets and escapes of these links. White space at the end of a title is
+dropped. A file with white space at the start of a title is refused (AD-0023).
+The guard described here was removed before a release contained it. Closed #243.
+Breaking by the AGENTS.md rule: prim's canonical output changes for a file that
+holds an inline link which `dprint-plugin-markdown` 0.22 would write in a form
+that may not be the same link.
 
 ## Context
 

@@ -42,8 +42,8 @@ on purpose:
 - the line ending
 
 The check does not use the task list option of the parser. With it, the parser
-drops the marker of an item that does not start with a paragraph, so the check
-would not see that loss.
+gives no marker for an item that starts with a table, so the check would not see
+that loss.
 
 A file that fails is reported under FR-6.3's grading: an error for a named file,
 a warning in a directory walk. A walk therefore still formats the other files.

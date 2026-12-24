@@ -89,6 +89,13 @@ mod tests {
     }
 
     #[test]
+    fn a_result_that_is_not_stable_is_refused() {
+        let source = "> - a\n>\n>   <div>\n>     x\n>   </div>\n";
+        let result = format(source, &Style::default());
+        assert!(matches!(result, Err(FormatError::Unstable)));
+    }
+
+    #[test]
     fn the_result_is_the_first_stable_one() {
         // Each run removes one letter until `stable` is left.
         let result = |source: &str, stable: &str| {
@@ -243,7 +250,6 @@ mod tests {
             "A paragraph with `format_text(input,\n&Opts) -> Result<String, Error>` inline.\n";
         let out = format(src, &Style::default()).unwrap();
         assert!(out.contains("format_text(input"), "code text kept: {out:?}");
-        // Idempotent on its own output (which may keep the span across lines).
         assert_eq!(format(&out, &Style::default()).unwrap(), out);
     }
 
@@ -276,18 +282,11 @@ mod tests {
     }
 
     #[test]
-    fn preserves_md_tagged_fence_and_restores_the_tag() {
+    fn preserves_md_tagged_fence_verbatim() {
         let src = "```md\n#    spaced heading stays exactly as written\n```\n";
         let out = format(src, &Style::default()).unwrap();
         assert!(out.contains("```md\n"), "{out:?}");
         assert!(out.contains("#    spaced heading"), "{out:?}");
-    }
-
-    #[test]
-    fn no_sentinel_leaks_into_output() {
-        let src = "prose\n\n```markdown\ntext\n```\n\n```md\ntext\n```\n";
-        let out = format(src, &Style::default()).unwrap();
-        assert!(!out.contains("prim-guard-"), "{out:?}");
     }
 
     #[test]
