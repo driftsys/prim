@@ -48,11 +48,22 @@ enum LoadOutcome {
     Skipped,
 }
 
+/// What the caller does with the loaded files.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Purpose {
+    Format,
+    /// The linter reads the source of a Markdown file, so such a file is not
+    /// formatted: a file that prim refuses to format must still be linted.
+    Lint,
+}
+
+/// With [`Purpose::Lint`], the formatted text of a Markdown file is its source.
 pub(super) fn load_and_format(
     paths: &[PathBuf],
     excludes: &[String],
     ignores: discover::IgnoreSettings,
     changed_files_scope: &ChangedFilesScope,
+    purpose: Purpose,
 ) -> Result<Loaded, discover::Error> {
     let discovery = discover::collect(paths, excludes, ignores, changed_files_scope)?;
     for ignored in &discovery.ignored {
@@ -68,7 +79,7 @@ pub(super) fn load_and_format(
         };
         ui::warning(&message);
     }
-    let outcomes = load_discovered(discovery.files);
+    let outcomes = load_discovered(discovery.files, purpose);
     let (results, messages, errors) = summarize_outcomes(outcomes);
     emit_messages(&messages);
     Ok(Loaded {
@@ -78,16 +89,20 @@ pub(super) fn load_and_format(
     })
 }
 
-fn load_discovered(files: Vec<discover::Discovered>) -> Vec<LoadOutcome> {
+fn load_discovered(files: Vec<discover::Discovered>, purpose: Purpose) -> Vec<LoadOutcome> {
     files
         .into_par_iter()
         .map_init(editorconfig::Resolver::new, |resolver, file| {
-            load_one(resolver, file)
+            load_one(resolver, file, purpose)
         })
         .collect()
 }
 
-fn load_one(resolver: &mut editorconfig::Resolver, file: discover::Discovered) -> LoadOutcome {
+fn load_one(
+    resolver: &mut editorconfig::Resolver,
+    file: discover::Discovered,
+    purpose: Purpose,
+) -> LoadOutcome {
     // A symlink is a path type prim does not own (FR-4.6, AD-0016). Following
     // one would destroy it: the atomic write of FR-6.4 is a temp file plus
     // rename, which replaces the link with a regular file and leaves the file
@@ -135,28 +150,34 @@ fn load_one(resolver: &mut editorconfig::Resolver, file: discover::Discovered) -
     };
 
     let style = resolver.resolve(&file.path);
-    let formatted =
-        match formatting::contained(&file.path, || prim_fmt::format(kind, &original, &style)) {
-            Ok(Ok(text)) => text,
-            Ok(Err(err)) => {
-                let message = format!("{}: {err}", file.path.display());
-                return if file.explicit {
-                    error(&FORMAT_PARSE, &file.path, message)
-                } else {
-                    warning(message)
-                };
-            }
-            // A dependency panicked. Always an error, walked or named: unlike an
-            // unparseable file, this is prim's bug and never the caller's, so it
-            // is not something a walk should pass over quietly (AD-0017).
-            Err(_) => {
-                return error(
-                    &INTERNAL_PANIC,
-                    &file.path,
-                    formatting::panic_message(&file.path),
-                );
-            }
-        };
+    let format = || {
+        if purpose == Purpose::Lint && kind == FileKind::Markdown {
+            Ok(original.clone())
+        } else {
+            prim_fmt::format(kind, &original, &style)
+        }
+    };
+    let formatted = match formatting::contained(&file.path, format) {
+        Ok(Ok(text)) => text,
+        Ok(Err(err)) => {
+            let message = format!("{}: {err}", file.path.display());
+            return if file.explicit {
+                error(&FORMAT_PARSE, &file.path, message)
+            } else {
+                warning(message)
+            };
+        }
+        // A dependency panicked. Always an error, walked or named: unlike an
+        // unparseable file, this is prim's bug and never the caller's, so it
+        // is not something a walk should pass over quietly (AD-0017).
+        Err(_) => {
+            return error(
+                &INTERNAL_PANIC,
+                &file.path,
+                formatting::panic_message(&file.path),
+            );
+        }
+    };
 
     let markdown_policy = if kind == FileKind::Markdown {
         resolver.resolve_mdlint_policy(&file.path)
@@ -292,7 +313,7 @@ mod tests {
             .num_threads(4)
             .build()
             .unwrap()
-            .install(|| load_discovered(discovered));
+            .install(|| load_discovered(discovered, Purpose::Format));
         let (results, messages, errors) = summarize_outcomes(outcomes);
 
         assert_eq!(file_names(&results), expected);
@@ -318,7 +339,7 @@ mod tests {
             .num_threads(4)
             .build()
             .unwrap()
-            .install(|| load_discovered(discovered));
+            .install(|| load_discovered(discovered, Purpose::Format));
         let (_results, messages, errors) = summarize_outcomes(outcomes);
 
         assert_eq!(errors.len(), 1);

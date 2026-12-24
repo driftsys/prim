@@ -8,20 +8,19 @@ use pulldown_cmark::{CodeBlockKind, Event, LinkType, Parser, Tag, TagEnd};
 use serde::Deserialize;
 
 /// prim returns an error and leaves the file unchanged.
-const REFUSED: &[u32] = &[520, 549, 573, 574, 575, 587, 588, 589, 591];
-
-/// The formatted example has another meaning.
-const CHANGED: &[u32] = &[
-    5, 6, 7, 61, 112, 118, 127, 129, 138, 146, 174, 192, 193, 194, 195, 196, 198, 200, 202, 205,
-    206, 208, 210, 215, 216, 217, 218, 239, 240, 257, 259, 273, 274, 278, 292, 293, 313, 318, 330,
-    331, 332, 333, 334, 335, 336, 337, 340, 349, 355, 438, 453, 461, 463, 469, 470, 541, 544, 550,
-    558, 559, 564, 570, 640, 642,
+const REFUSED: &[u32] = &[
+    5, 6, 7, 61, 127, 138, 146, 174, 192, 193, 194, 195, 196, 198, 200, 202, 205, 206, 208, 210,
+    215, 216, 217, 218, 239, 240, 257, 259, 273, 274, 278, 292, 293, 313, 330, 331, 332, 333, 334,
+    336, 340, 349, 355, 438, 453, 461, 463, 469, 470, 520, 541, 544, 549, 550, 558, 559, 564, 570,
+    573, 574, 575, 587, 588, 589, 591,
 ];
+
+/// `meaning` below is stricter than the check in prim, which accepts these results
+/// (AD-0023).
+const CHANGED: &[u32] = &[112, 118, 129, 318, 335, 337, 640, 642];
 
 /// A second run changes the formatted example again.
-const UNSTABLE: &[u32] = &[
-    61, 146, 174, 257, 259, 313, 330, 331, 334, 340, 461, 463, 470, 564,
-];
+const UNSTABLE: &[u32] = &[];
 
 #[derive(Deserialize)]
 struct Example {

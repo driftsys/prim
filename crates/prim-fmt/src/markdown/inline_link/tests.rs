@@ -12,6 +12,11 @@ fn formatted(source: &str) -> String {
     crate::format(FileKind::Markdown, source, &Style::default()).expect("formats")
 }
 
+/// The result before the check that can refuse it (AD-0023).
+fn formatted_once(source: &str) -> String {
+    crate::markdown::format_once(source, &Style::default()).expect("formats")
+}
+
 /// dprint's output without any guard of prim.
 fn dprint(source: &str, width: u32) -> String {
     let config = ConfigurationBuilder::new()
@@ -117,8 +122,8 @@ fn a_guard_that_could_change_the_blocks_is_not_applied() {
         format!("$$x$$\n{definition}"),
     ] {
         assert!(!is_guarded(&source), "guarded: {source:?}");
-        let once = formatted(&source);
-        assert_eq!(formatted(&once), once);
+        let once = formatted_once(&source);
+        assert_eq!(formatted_once(&once), once);
     }
     for source in [
         format!("[f\\]o]: [a](<b {long}>) more text\n"),
@@ -206,18 +211,19 @@ fn a_link_is_found_whatever_its_text_and_place() {
 fn a_byte_order_mark_does_not_change_the_result() {
     for source in [
         "[a](<b c.md>)\n",
-        "[foo]: [a](<b c.md>)\nmore text\n",
-        "[note]: see [a](<b c.md>)\n",
+        "see [foo]: [a](<b c.md>)\nmore text\n",
+        "text\n[note]: see [a](<b c.md>)\n",
         "```markdown\n*  x\n```\n\n[a](<b c.md>)\n",
     ] {
-        assert_eq!(formatted(&format!("\u{feff}{source}")), formatted(source));
-        assert_eq!(
-            formatted(&format!("\u{feff}\u{feff}{source}")),
-            formatted(source)
-        );
+        for marks in ["\u{feff}", "\u{feff}\u{feff}"] {
+            let marked = format!("{marks}{source}");
+            let result = |text: &str| {
+                crate::format(FileKind::Markdown, text, &Style::default())
+                    .map_err(|error| error.to_string())
+            };
+            assert_eq!(result(&marked), result(source));
+        }
     }
-    let kept = formatted("\u{feff}[foo]: [a](<b c.md>)\nmore text\n");
-    assert!(kept.starts_with("[foo]: [a]("), "{kept:?}");
 }
 
 #[test]

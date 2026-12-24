@@ -1,11 +1,12 @@
 //! The path-discovery pipeline shared by `fmt`, `fmt --check-idempotence`,
-//! and `lint`: load and format every discovered file, then differ only in
-//! what each verb does with the (original, formatted) pair.
+//! and `lint`: load and format every discovered file (`lint` does not format
+//! Markdown), then differ only in what each verb does with the (original,
+//! formatted) pair.
 
 use std::path::Path;
 
 use super::effect_plan::{self, PlannedOperation};
-use super::load::{Loaded, load_and_format};
+use super::load::{Loaded, Purpose, load_and_format};
 use super::{
     EXAMINED_NOTHING, EXIT_ACTIONABLE, EXIT_ERROR, EXIT_OK, FORMAT_CHECK_FINDING,
     FORMAT_DRIFT_FINDING, emit_report,
@@ -32,7 +33,13 @@ pub(super) fn run_fmt_paths(
         files: results,
         mut errors,
         examined_nothing,
-    } = match load_and_format(&args.paths, excludes, ignores, changed_files_scope) {
+    } = match load_and_format(
+        &args.paths,
+        excludes,
+        ignores,
+        changed_files_scope,
+        Purpose::Format,
+    ) {
         Ok(outcome) => outcome,
         Err(err) => {
             let message = err.to_string();
@@ -177,7 +184,13 @@ pub(super) fn run_check_idempotence_paths(
         files: results,
         errors,
         examined_nothing,
-    } = match load_and_format(&args.paths, excludes, ignores, changed_files_scope) {
+    } = match load_and_format(
+        &args.paths,
+        excludes,
+        ignores,
+        changed_files_scope,
+        Purpose::Format,
+    ) {
         Ok(outcome) => outcome,
         Err(err) => {
             ui::error(&err.to_string());
@@ -251,7 +264,13 @@ pub(super) fn run_lint_paths(
         files: results,
         mut errors,
         examined_nothing,
-    } = match load_and_format(&args.paths, excludes, ignores, changed_files_scope) {
+    } = match load_and_format(
+        &args.paths,
+        excludes,
+        ignores,
+        changed_files_scope,
+        Purpose::Lint,
+    ) {
         Ok(outcome) => outcome,
         Err(err) => {
             let message = err.to_string();

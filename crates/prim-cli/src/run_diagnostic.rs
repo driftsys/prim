@@ -22,7 +22,7 @@ pub(crate) const INPUT_READ: Definition = Definition {
 };
 pub(crate) const FORMAT_PARSE: Definition = Definition {
     code: "format::parse",
-    description: "a selected structured input could not be parsed",
+    description: "a selected input could not be parsed, or its formatted text was refused",
 };
 pub(crate) const INTERNAL_PANIC: Definition = Definition {
     code: "internal::panic",

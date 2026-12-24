@@ -81,14 +81,16 @@ For every file that prim processes the steps are, in order:
    byte-order mark before a first-line section header lands on the other side of
    the split — the file is constructed and then fails on line 1, so it costs the
    whole cascade (AD-0002).
-5. **Format** — `prim_fmt::format(kind, &source, &style)` applies the whitespace
+5. **Format** — not for a Markdown file under `prim lint`, which reads the
+   source. `prim_fmt::format(kind, &source, &style)` applies the whitespace
    hygiene pass (FR-2), and for structured formats the per-format pass followed
    by hygiene: `Json`/`Jsonc` via `dprint-plugin-json` (FR-1.2/1.3, AD-0003),
    `Toml` via `taplo` (FR-1.5, AD-0004), `Yaml` via `pretty_yaml` (FR-1.4,
    AD-0005), `Markdown` via `dprint-plugin-markdown` (FR-1.1/1.1a/1.6, AD-0006).
-   It returns `Result<String, FormatError>`; a parse error leaves the file
-   unchanged and is reported as in step 3 (explicit → exit 2, discovered →
-   warning). All per-format passes are now implemented.
+   It returns `Result<String, FormatError>`; a parse error, or a Markdown result
+   that is refused (AD-0023), leaves the file unchanged and is reported as in
+   step 3 (explicit → exit 2, discovered → warning). All per-format passes are
+   now implemented.
 6. **Write** — if the formatted text differs from the original, `write::atomic`
    replaces the file via a same-directory temp file and rename, preserving
    permission bits (FR-6.4). In `--check` mode, the path is printed to stdout
