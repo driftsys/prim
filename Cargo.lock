@@ -2181,6 +2181,7 @@ dependencies = [
  "pretty_yaml",
  "pulldown-cmark 0.11.3",
  "rumdl",
+ "serde",
  "serde_json",
  "taplo",
  "thiserror 2.0.20",
