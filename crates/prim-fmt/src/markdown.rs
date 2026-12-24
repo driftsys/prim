@@ -18,10 +18,14 @@ use crate::{FormatError, Style};
 /// guardrails honored by dprint (inline code atomic, links not split, tables and
 /// fenced code not wrapped, hard breaks preserved). A definition list is kept
 /// as written by prim's own guard (`definition_list`), and so are the destination
-/// and title of an inline link that dprint would break (`inline_link`). Fenced code-block contents
+/// and title of an inline link that dprint would break, with the exceptions that
+/// AD-0022 lists (`inline_link`). Fenced code-block contents
 /// are preserved verbatim (FR-1.6): the `format_code_block_text` callback returns
 /// `Ok(None)`, so dprint never reformats embedded code.
 pub fn format(source: &str, style: &Style) -> Result<String, FormatError> {
+    // dprint and `hygiene` drop a byte-order mark. The guards must see the text
+    // that dprint parses.
+    let source = source.strip_prefix('\u{feff}').unwrap_or(source);
     let config = ConfigurationBuilder::new()
         .line_width(style.max_line_length.unwrap_or(80) as u32)
         .text_wrap(TextWrap::Always)

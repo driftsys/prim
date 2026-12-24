@@ -35,22 +35,28 @@ None of the results is a link.
 
 Option 1, in `crates/prim-fmt/src/markdown/inline_link.rs`. Each special
 character and each white-space character between the parentheses is replaced by
-a private-use character that the source does not contain. One character stands
-for one character, each one column wide, so the wrapping is the same as for the
-visible link. The text comes back exactly as the author wrote it.
+a private-use character that the source neither contains nor names by number
+(`&#57344;`). One character stands for one character, so the wrapping is the
+same as for the visible link. The text comes back exactly as the author wrote
+it.
 
-Links are found with `pulldown-cmark` 0.11, the parser that the plugin uses.
+Links are found with `pulldown-cmark` 0.11, the parser that the plugin uses. A
+byte-order mark is removed first, as the plugin does, so that both parse the
+same text.
 
 A link is hidden only when all of these hold:
 
-- dprint would write it differently from the source, and the destination or
-  title holds a character that can need brackets or an escape. Every other link
-  is written by dprint as before: `[a](<b.md>)` becomes `[a](b.md)`.
+- dprint would write it differently from the source, and the parsed values can
+  need brackets, quotes or escapes: a special character or white space in the
+  destination, a special character in the title, white space at an end of the
+  title, or a title without a destination. Every other link is written by dprint
+  as before: `[a](<b.md>)` and `[a](b\.md)` become `[a](b.md)`.
 - Its parentheses are on one line.
-- It does not stand in text that starts like a link reference definition
-  (`[foo]:`), and it does not hold a `|` in text that holds another `|`, except
-  in a table cell. There, hiding could turn the text into a definition or a
-  table.
+- It does not stand in text that starts with a label and a colon (`[foo]:`), and
+  it does not hold a `|` in text that holds another `|`, except in a table cell.
+  There, hiding could turn the text into a link reference definition or a table.
+  Text here is a paragraph, a heading or the text of a list item, and display
+  math or a task marker divides it.
 
 After the replacement, the text is parsed again. If anything but the
 destinations and titles differs from the source, no link of the file is hidden.
@@ -58,13 +64,20 @@ destinations and titles differs from the source, no link of the file is hidden.
 ## Consequences
 
 - A link outside these conditions is formatted as by prim 0.10 and can still
-  lose its brackets. prim itself never writes the parentheses of a link on two
-  lines.
-- A harmless spelling that holds a special character is kept as written, for
-  example `[a](b&amp;c)`.
+  lose its brackets.
+- A spelling whose parsed value holds a special character is kept as written,
+  even where dprint's form would be the same link, for example `[a](b&amp;c)`.
 - Images do not use this guard.
+- In a table, a delimiter cell can be one column too narrow for each ideographic
+  space (U+3000) in a hidden link, because the placeholder is one column wide.
+  The next run can correct the width.
+- A footnote reference on the line after a hidden link loses the space before it
+  on the second run, as it does after every other link: `[t](<b c>)`, line
+  break, `[^1]`.
 - A file that holds an inline link is parsed one more time, and a file with a
   hidden link three more times.
-- The guard and the `pulldown-cmark` dependency are temporary. Remove both when
-  the plugin is upgraded to 0.23 or later, because these releases use another
-  parser.
+- The guard is temporary. Remove it when the plugin is upgraded, because later
+  releases use another parser. Release 0.23.0 still writes `[a](<> "t")` without
+  the brackets, so run the tests of the guard against the new release first.
+  `tests/correctness.rs` also uses `pulldown-cmark`, which then becomes a
+  development dependency.

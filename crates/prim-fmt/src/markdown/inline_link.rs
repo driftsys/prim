@@ -5,10 +5,10 @@
 //! `[a](<b c.md>)` becomes `[a](b c.md)`, which is not a link. Guard: replace
 //! the special characters between the parentheses of such a link with
 //! private-use characters before dprint runs, then put the original characters
-//! back. One character stands for one character, each one column wide, so dprint
-//! wraps the text as if the link were visible.
+//! back. One character stands for one character, so dprint wraps the text as if
+//! the link were visible.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 
 use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd};
@@ -47,7 +47,9 @@ fn guard_where(source: &str, is_wanted: impl Fn(&Link, &str) -> bool) -> Guarded
     if !source.contains("](") {
         return unguarded();
     }
-    let mut unused = ('\u{e000}'..='\u{f8ff}').filter(|c| !source.contains(*c));
+    let referenced = numeric_references(source);
+    let mut unused =
+        ('\u{e000}'..='\u{f8ff}').filter(|c| !source.contains(*c) && !referenced.contains(c));
     let mut placeholders: BTreeMap<char, char> = BTreeMap::new();
     let mut text = String::with_capacity(source.len());
     let mut copied = 0;
@@ -86,6 +88,24 @@ fn guard_where(source: &str, is_wanted: impl Fn(&Link, &str) -> bool) -> Guarded
     Guarded { text, originals }
 }
 
+/// The characters that `source` names by number, such as `&#57344;`. dprint
+/// writes the character itself in a destination or title.
+fn numeric_references(source: &str) -> BTreeSet<char> {
+    let number = |rest: &str| {
+        let (digits, radix) = match rest.strip_prefix(['x', 'X']) {
+            Some(digits) => (digits, 16),
+            None => (rest, 10),
+        };
+        let end = digits.find(|c: char| !c.is_digit(radix));
+        u32::from_str_radix(&digits[..end.unwrap_or(digits.len())], radix).ok()
+    };
+    source
+        .split("&#")
+        .skip(1)
+        .filter_map(|rest| char::from_u32(number(rest)?))
+        .collect()
+}
+
 /// The options that `dprint-plugin-markdown` 0.22 parses with.
 fn options() -> Options {
     Options::ENABLE_TABLES
@@ -104,7 +124,8 @@ struct Link {
     /// End of the last event of the link text.
     text_end: usize,
     /// The unbroken run of inline content that holds the link: a paragraph, a
-    /// heading, a table cell, or the text of a tight list item.
+    /// heading, a table cell, or the text of a tight list item. Display math and
+    /// a task marker divide it, because a definition can stand after them.
     run: Range<usize>,
     is_in_table: bool,
 }
@@ -121,7 +142,9 @@ fn inline_links(text: &str) -> Vec<Link> {
     let mut first_in_run = 0;
 
     for (event, range) in Parser::new_ext(text, options()).into_offset_iter() {
-        if is_inline(&event) {
+        let is_break =
+            matches!(event, Event::DisplayMath(_) | Event::TaskListMarker(_)) && open.is_none();
+        if is_inline(&event) && !is_break {
             match run.as_mut() {
                 Some(run) => run.end = run.end.max(range.end),
                 None => run = Some(range.clone()),
@@ -255,10 +278,29 @@ fn could_change_blocks(source: &str, link: &Link, inner: &Range<usize>) -> bool 
         return false;
     }
     let before = &source[link.run.start..link.range.start];
-    let is_like_definition = before.starts_with('[') && before.contains("]:");
     let has_other_pipe = source[link.run.start..inner.start].contains('|')
         || source[inner.end..link.run.end.max(inner.end)].contains('|');
-    is_like_definition || source[inner.clone()].contains('|') && has_other_pipe
+    starts_like_definition(before) || source[inner.clone()].contains('|') && has_other_pipe
+}
+
+/// Whether `text` starts with a label and a colon, such as `[foo]:`. A line break
+/// and quote markers can stand before the label.
+fn starts_like_definition(text: &str) -> bool {
+    let text = text.trim_start_matches([' ', '\t', '\n', '\r', '>']);
+    let Some(label) = text.strip_prefix('[') else {
+        return false;
+    };
+    let mut is_escaped = false;
+    for (i, c) in label.char_indices() {
+        match c {
+            _ if is_escaped => is_escaped = false,
+            '\\' => is_escaped = true,
+            '[' => return false,
+            ']' => return label[i..].starts_with("]:"),
+            _ => {}
+        }
+    }
+    false
 }
 
 /// Whether both texts hold the same blocks and the same inline content, apart

@@ -38,6 +38,9 @@ fn a_link_that_dprint_would_break_is_kept_as_written() {
         r#"<> "t""#,
         "<b((((c))))>",
         r"\ ",
+        r"\<b",
+        r"b\)\(c",
+        r#"b " t ""#,
         "<b\u{a0}>",
         "b\u{a0}",
     ] {
@@ -57,6 +60,12 @@ fn a_link_that_dprint_writes_correctly_is_left_to_dprint() {
         ("b 'T'", r#"b "T""#),
         (r#" b  "t" "#, r#"b "t""#),
         ("<é.md>", "é.md"),
+        ("<b(((c)))>", "b(((c)))"),
+        (r#"<b.md> "a title""#, r#"b.md "a title""#),
+        (
+            "<https://e.com/a-b_c~d?e=f%20@+,;!*'#g>",
+            "https://e.com/a-b_c~d?e=f%20@+,;!*'#g",
+        ),
     ] {
         let source = format!("[a]({inner})\n");
         assert!(!is_guarded(&source), "guarded: {source:?}");
@@ -79,6 +88,7 @@ fn a_link_that_needs_no_guard_is_not_guarded() {
         "[a](b((((c)))))\n",
         // A known limit: the parentheses span two lines.
         "[a](<b c>\n\"t\")\n",
+        "[a](<b c>\r\"t\")\n",
     ] {
         assert!(!is_guarded(source), "guarded: {source:?}");
     }
@@ -90,14 +100,42 @@ fn a_guard_that_could_change_the_blocks_is_not_applied() {
         "[foo]: [a](<b c>)\nmore text\n",
         "- [foo]: [a](<b c>)\n  more text\n- next\n",
         "> [foo]: [a](<b c>)\n> more text\n",
+        "> $$x$$\n> [foo]: [a](<b c>) more text\n",
         "[x](<a|b>) | y\n--- | ---\n",
         "a | [x](<a|b>)\n",
     ] {
         assert!(!is_guarded(source), "guarded: {source:?}");
     }
-    // One of the two conditions alone is no reason.
+    // On one line, hiding changes no block. dprint moves the end to a new line,
+    // and then it would.
+    let long = "c".repeat(66);
+    let definition = format!("[foo]: [a](<b {long}>) more text\n");
+    for source in [
+        definition.clone(),
+        format!("intro\n\n{definition}"),
+        format!("| h |\n| - |\n| x |\n\n{definition}"),
+        format!("$$x$$\n{definition}"),
+    ] {
+        assert!(!is_guarded(&source), "guarded: {source:?}");
+        let once = formatted(&source);
+        assert_eq!(formatted(&once), once);
+    }
+    for source in [
+        format!("[f\\]o]: [a](<b {long}>) more text\n"),
+        format!("- [ ] [foo]: [a](b\\({long}) more text\n"),
+        format!("[a](<b|c>) | {long} --- | ---\n"),
+    ] {
+        assert!(!is_guarded(&source), "guarded: {source:?}");
+    }
+    // Hiding the `}` would turn the text into display math.
+    assert!(!is_guarded("see [y](<d e>) and\n$$[x](<b} c>)$$ here\n"));
+    // Nothing here can become a definition or a table row.
     for source in [
         "see [foo]: [a](<b c>)\n",
+        "[Guide](guide.md) has options [default]: see [here](<my file.md>).\n",
+        "- [ ] Fix [x]: see [doc](<my file.md>)\n",
+        "[a] and [b]: see [c](<d e>)\n",
+        "[a [b]: see [c](<d e>)\n",
         "[x](<a b>) | y\n",
         "[x](<a|b>) y\n",
         "| h |\n| - |\n| [x](<a\\|b>) [y](<c\\|d>) |\n",
@@ -125,6 +163,72 @@ fn restore_gives_the_source_back() {
 fn a_placeholder_never_stands_for_text_of_the_author() {
     let source = "Term \u{e000}\n: \u{e001} [a](<b c>)\n\n\u{e002} [a](<b\u{e000} c>) \u{e003}\n";
     assert_eq!(formatted(source), source);
+    // dprint changes this text, so that both guards restore its output.
+    assert_eq!(
+        formatted("Term\n: \u{e001} x\n\nsome   text [a](<b c>)\n"),
+        "Term\n: \u{e001} x\n\nsome text [a](<b c>)\n"
+    );
+    // dprint writes the character that a numeric reference names.
+    assert_eq!(
+        formatted("[a](<b c>) [x](&#57344;) [y](&#xE001;) [z](u \"&#XE002;\")\n"),
+        "[a](<b c>) [x](\u{e000}) [y](\u{e001}) [z](u \"\u{e002}\")\n"
+    );
+}
+
+#[test]
+fn a_file_without_a_free_placeholder_is_not_guarded() {
+    // One is free, but the link needs three.
+    let used: String = ('\u{e000}'..'\u{f8ff}').collect();
+    assert!(!is_guarded(&format!("{used} [a](<b c>)\n")));
+}
+
+#[test]
+fn a_link_is_found_whatever_its_text_and_place() {
+    for source in [
+        "[](<b c>)\n",
+        "[*e* b](<b c>)\n",
+        "[**s** b](<b c>)\n",
+        "[~~s~~ b](<b c>)\n",
+        "[x<br>y](<b c>)\n",
+        "[$m$ b](<b c>)\n",
+        "[$$m$$ b](<b c>)\n",
+        "[`c` ![i](j.png)](<b c>)\n",
+        "[a  \nb](<b c>)\n",
+        "[x\n\t](<b c>)\n",
+        "[x<br>](<b c>)\n",
+        "x\n\n[^1]: [a](<b c>)\n\ntext [^1]\n",
+    ] {
+        assert!(is_guarded(source), "not guarded: {source:?}");
+    }
+}
+
+#[test]
+fn a_byte_order_mark_does_not_change_the_result() {
+    for source in [
+        "[a](<b c.md>)\n",
+        "[foo]: [a](<b c.md>)\nmore text\n",
+        "[note]: see [a](<b c.md>)\n",
+        "```markdown\n*  x\n```\n\n[a](<b c.md>)\n",
+    ] {
+        assert_eq!(formatted(&format!("\u{feff}{source}")), formatted(source));
+    }
+    let kept = formatted("\u{feff}[foo]: [a](<b c.md>)\nmore text\n");
+    assert!(kept.starts_with("[foo]: [a]("), "{kept:?}");
+}
+
+#[test]
+fn a_link_is_kept_beside_the_other_guards() {
+    for source in [
+        "<!-- a comment -->\n\n[a](<b c>)\n",
+        "```markdown\n*  [a](<b c>)\n```\n\n[a](<b c>)\n",
+        "Term\n: [a](<b c>)\n\n[a](<b c>)\n",
+    ] {
+        assert_eq!(formatted(source), source);
+        let changed = format!("{source}\nsome   text\n");
+        assert_eq!(formatted(&changed), format!("{source}\nsome text\n"));
+    }
+    let crlf = "[a](<b c>)\r\nand [d](<e f>)\r\n";
+    assert_eq!(formatted(crlf), "[a](<b c>) and [d](<e f>)\n");
 }
 
 #[test]
