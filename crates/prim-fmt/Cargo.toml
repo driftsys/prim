@@ -10,6 +10,8 @@ documentation = "https://docs.rs/prim-fmt"
 homepage = "https://github.com/driftsys/prim"
 keywords = ["formatter", "markdown", "json", "yaml", "toml"]
 categories = ["development-tools", "text-processing"]
+# The examples have another license than the crate (CC-BY-SA 4.0).
+exclude = ["tests/commonmark.rs", "tests/commonmark/"]
 
 [lib]
 name = "prim_fmt"
