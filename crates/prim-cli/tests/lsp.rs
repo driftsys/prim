@@ -294,9 +294,8 @@ fn an_unknown_disabled_rule_id_is_reported_once_per_server_run() {
 fn formats_markdown_holding_whitespace_inside_a_word() {
     // Issue #126: `prim lsp` calls `prim_fmt::format` itself, so it is a
     // fourth dispatch path beside file `fmt`, the directory walk and stdin.
-    // AD-0006 disables `dprint-plugin-markdown`'s `is_list_word` assertion for
-    // the dev profile; without that override a debug build panics here and the
-    // server dies with exit 101. U+2009 stands in for the whole triggering
+    // With `dprint-plugin-markdown` 0.22 a debug build panicked here and the
+    // server died with exit 101. U+2009 stands in for the whole triggering
     // character set, which `crates/prim-fmt/src/markdown.rs` covers character
     // by character — what this test pins is the dispatch path.
     let dir = tempfile::tempdir().unwrap();

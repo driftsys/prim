@@ -135,12 +135,9 @@ single thing a bug report needs for a tidier terminal.
 - Exit `101` remains reachable in principle — a panic outside the contained
   region, an abort, a stack overflow. What changed is that the two routes anyone
   has actually reached it through no longer lead there.
-- Inputs that panic **are** known: AD-0006 records two, pinned by
-  `crates/prim-fmt/src/markdown.rs`, and they stay quiet only because of the
-  `[profile.dev.package.*] debug-assertions = false` overrides that record
-  describes. Reaching them from a test would mean building without those
-  overrides, which is a build prim does not otherwise make, so the containment
-  carries a fault injector instead: `PRIM_PANIC_INJECT` panics inside the
+- No input is known that panics with the current dependencies: the two that did
+  were corrected by the upgrade that AD-0006 records. The containment therefore
+  carries a fault injector for its tests: `PRIM_PANIC_INJECT` panics inside the
   contained region for any path containing its value, and it is compiled out of
   every release binary (`#[cfg(debug_assertions)]`). Matching a substring rather
   than a flag is what lets a test say "this file panics, its neighbours do not",
@@ -163,6 +160,6 @@ single thing a bug report needs for a tidier terminal.
 ---
 
 Satisfies: #125 and #173; removes FR-2.5's #173 caveat and adds FR-5.6a and
-FR-5.6b. Related: AD-0006 (the per-package debug-assertion overrides this
-generalises), FR-5.6, FR-6.3, `crates/prim-cli/src/formatting.rs`,
+FR-5.6b. Related: AD-0006 (the upgrade that made the per-package debug-assertion
+overrides unnecessary), FR-5.6, FR-6.3, `crates/prim-cli/src/formatting.rs`,
 `crates/prim-cli/src/argv.rs`, `crates/prim-cli/src/main.rs`.

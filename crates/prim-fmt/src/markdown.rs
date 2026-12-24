@@ -262,13 +262,10 @@ mod tests {
 
     #[test]
     fn whitespace_inside_a_word_does_not_panic() {
-        // Issue #115: dprint-plugin-markdown's `is_list_word` asserts a word
-        // holds no whitespace other than U+00A0, but words break on ASCII
-        // space and line feed only, so any other whitespace character inside
-        // a word after the first trips it. The assertion is disabled for the
-        // package in the dev profile (see root Cargo.toml / AD-0006). U+00A0
-        // is the assertion's own exemption, pinned here so that losing it
-        // upstream is noticed.
+        // Issue #115: dprint-plugin-markdown 0.22 asserted that a word holds
+        // no whitespace other than U+00A0, but it divided words at ASCII space
+        // and line feed only, so a debug build panicked on any other whitespace
+        // character inside a word after the first.
         const WHITESPACE: [char; 22] = [
             '\u{0009}', '\u{000b}', '\u{000c}', '\u{0085}', '\u{00a0}', '\u{1680}', '\u{2000}',
             '\u{2001}', '\u{2002}', '\u{2003}', '\u{2004}', '\u{2005}', '\u{2006}', '\u{2007}',

@@ -73,6 +73,10 @@ These workarounds are removed, because the plugin no longer needs them:
   `inline_code_spanning_a_newline_does_not_panic` and
   `whitespace_inside_a_word_does_not_panic`.
 
+A code span that is longer than the line width now makes a long line.
+`prim lint` does not report it, but another linter can: markdownlint reports it
+as MD013.
+
 Two guards stay: the one for definition lists (AD-0021), and the one for code
 fences tagged `markdown` or `md`, which the plugin formats without a call to the
 callback.

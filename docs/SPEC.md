@@ -578,16 +578,16 @@ default, format-in-place action.
   these no-write modes: write behaviour and exit codes are unchanged, and
   warnings/errors remain on stderr. Without `--format`, the existing plain-text
   stdout for `fmt --check` and `lint` remains unchanged.
-  - **FR-5.8a** `--format json` shall emit a stable JSON document of the form
-    `{ "version": 1, "mode": "fmt-check"|"lint", "findings": [...], "errors": [...] }`.
-    Both arrays are required, including when empty. A finding or error may gain
-    a field within a version — a consumer shall ignore one it does not know,
-    rather than reject the document — and the version rises only when an
-    existing field changes shape or meaning. Each finding includes `path`,
-    `code`, and `message`; positioned findings also include 1-indexed `line` and
-    `column`. Each operational error includes a stable `code` and `message`,
-    plus `path` when the error belongs to a file. A finding or error whose path
-    is not valid UTF-8 also includes `path_encoded`, the path's bytes
+  - **FR-5.8a** `--format json` shall emit a stable JSON document with the
+    fields `"version": 1`, `"mode": "fmt-check"|"lint"`, `"findings": [...]` and
+    `"errors": [...]`. Both arrays are required, including when empty. A finding
+    or error may gain a field within a version — a consumer shall ignore one it
+    does not know, rather than reject the document — and the version rises only
+    when an existing field changes shape or meaning. Each finding includes
+    `path`, `code`, and `message`; positioned findings also include 1-indexed
+    `line` and `column`. Each operational error includes a stable `code` and
+    `message`, plus `path` when the error belongs to a file. A finding or error
+    whose path is not valid UTF-8 also includes `path_encoded`, the path's bytes
     percent-encoded (FR-5.9), on a platform whose filenames are byte strings;
     the field is absent for every other finding, and absent everywhere on a
     platform whose filenames are Unicode, which has no bytes to offer. A

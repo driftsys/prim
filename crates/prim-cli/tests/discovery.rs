@@ -29,7 +29,7 @@ fn no_args_walks_current_directory() {
 
 #[test]
 fn a_walk_reports_neighbours_of_a_file_that_used_to_panic() {
-    // Issue #115: a debug assertion in dprint-plugin-markdown panicked (exit
+    // Issue #115: a debug assertion in dprint-plugin-markdown 0.22 panicked (exit
     // 101) and took the whole walk down, so the drifty files beside it were
     // never reported. `fmt --check` makes that observable: the two drifty
     // neighbours must be listed and the exit code must be 1, not 101.

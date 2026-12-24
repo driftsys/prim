@@ -8,10 +8,9 @@
 //! panicked nor the ones that would have been fine (#125).
 //!
 //! The panics that have actually reached prim came from dependencies'
-//! `debug_assert!`s, and each was silenced one at a time with a
-//! `[profile.dev.package.*] debug-assertions = false` entry (AD-0006). That is
-//! per-package maintenance with no general protection, and the next round is
-//! already visible in `dprint-plugin-json`'s position assertions.
+//! `debug_assert!`s. An upgrade removed those (AD-0006), but
+//! `dprint-plugin-json` still carries position assertions, and any dependency
+//! can add one.
 //!
 //! Containment is not a licence to continue: a file prim panicked on is left
 //! byte-for-byte unchanged and reported, which is what FR-6.3 already says to
