@@ -41,8 +41,8 @@ fn formatted(source: &str) -> Option<String> {
 /// What a CommonMark document says: one line for each start and end of an
 /// element, each run of text, and each label with a link reference definition.
 /// Two differences do not count. A run of white space in text equals one space,
-/// because prim wraps text, and an HTML block can be indented. A label is
-/// compared as it is written.
+/// because prim wraps text, and an HTML block can be indented. The case
+/// of the letters in a label counts, although a link ignores it.
 fn meaning(source: &str) -> Vec<String> {
     let parser = Parser::new(source);
     let mut definitions: Vec<String> = parser
