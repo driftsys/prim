@@ -63,10 +63,9 @@ pub(crate) fn contained<T>(path: &Path, op: impl FnOnce() -> T) -> Result<T, Pan
 ///
 /// A debug-build-only fault injector, compiled out of every release binary.
 /// It exists because the contract this module implements is about faults
-/// nobody can otherwise produce on demand: the two inputs known to panic are
-/// pinned in `prim-fmt` and only stay quiet because of the profile overrides
-/// AD-0006 records, and reaching them from a test would mean building without
-/// those. Matching on a substring rather than a flag is what lets a test say
+/// nobody can otherwise produce on demand: the one input known to panic in a
+/// debug build is pinned in `prim-fmt` and stays quiet because of the profile
+/// override that AD-0006 records. Matching on a substring rather than a flag is what lets a test say
 /// "this file panics, its neighbours do not", which is the half of #125 that
 /// is about the run continuing.
 #[cfg(debug_assertions)]

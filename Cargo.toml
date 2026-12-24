@@ -15,3 +15,11 @@ prim-fmt = { version = "0.10.0", path = "crates/prim-fmt" }
 lto = true
 strip = true
 codegen-units = 1
+
+# dprint-core has a debug-only assertion (printer.rs) that panics on valid
+# Markdown with a tab in a code span. Release builds compile it out; disable it
+# here so that prim's debug builds format the same files (AD-0006). After an
+# upgrade of dprint-core, delete the two lines below and run
+# `a_tab_in_a_code_span_does_not_panic` in `crates/prim-fmt/src/markdown.rs`.
+[profile.dev.package.dprint-core]
+debug-assertions = false

@@ -35,10 +35,10 @@ source-code formatter and has **no plugin system**.
 - **FR-1.1a** _(wrap guardrails)_ prim shall wrap prose paragraphs only; it
   shall not break inside inline code, shall not split a URL or link, shall not
   wrap tables or fenced code blocks, shall not move text onto the closing line
-  of an HTML comment that ended a line in the input (CommonMark parses the rest
-  of that line as raw HTML), shall keep a definition list — a term line followed
-  by `:` definition lines and their continuation lines — as written, one line
-  per source line (AD-0021), shall keep the angle brackets and escapes that the
+  of an HTML comment that starts an HTML block (CommonMark parses the rest of
+  that line as raw HTML), shall keep a definition list — a term line followed by
+  `:` definition lines and their continuation lines — as written, one line per
+  source line (AD-0021), shall keep the angle brackets and escapes that the
   destination or title of a link needs, and shall preserve explicit hard line
   breaks (trailing `\` or two-space).
 - **FR-1.2** prim shall format JSON to a canonical style (consistent
@@ -425,7 +425,8 @@ default, format-in-place action.
   second pass still changes bytes. It lists each failing file on stdout, exits
   `0` when every second pass is stable (`2` when it examined nothing, FR-4.4c),
   and uses the normal discovery/classify rules (structured formats plus the
-  orphan hygiene allowlist only).
+  orphan hygiene allowlist only). A Markdown file that prim refuses (FR-6.2a)
+  has no result to compare; it is reported under FR-6.3.
 - **FR-5.3b** `prim fmt --dry-run --format json PATH...` and
   `prim fix --dry-run --format json PATH...` shall emit a versioned, exact,
   no-write effect plan. Each effect is a whole-file `replace_contents` operation
@@ -657,6 +658,11 @@ default, format-in-place action.
   surface for this guarantee and never writes to disk.
 - **FR-6.2** _(semantic preservation)_ Formatting shall not change the parsed
   data model of a JSON/JSONC/YAML/TOML document.
+- **FR-6.2a** _(Markdown meaning)_ prim shall return a formatted Markdown
+  document only when it says what the source says and a further run does not
+  change it. A formatting command shall treat any other Markdown file as an
+  unparseable file (FR-6.3); `prim lint` does not format Markdown and shall lint
+  such a file. AD-0023 defines "says what the source says".
 - **FR-6.3** _(fail-safe)_ An unparseable file shall be left byte-for-byte
   unchanged and reported, with the severity graded by how prim reached it —
   FR-4.6's rule that an explicitly named path is handled strictly. A file named

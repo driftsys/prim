@@ -104,10 +104,10 @@ single thing a bug report needs for a tidier terminal.
 ## Alternatives considered
 
 - **`[profile.dev.package."*"] debug-assertions = false`.** Ends the per-package
-  additions in one line. Rejected in AD-0006 and again here: it silences
-  assertions in dependencies that have never misfired, and it does nothing for a
-  panic that is not a debug assertion. It treats the symptom prim has met rather
-  than the contract prim promises.
+  additions in one line. Rejected: it silences assertions in dependencies that
+  have never misfired, and it does nothing for a panic that is not a debug
+  assertion. It treats the symptom prim has met rather than the contract prim
+  promises.
 - **Catch the panic at the top of `main` instead of per file.** One call site
   and a correct exit code. Rejected: it cannot name the file, and it abandons
   every other file in the run — which is the second half of what #125 reports,
@@ -135,23 +135,24 @@ single thing a bug report needs for a tidier terminal.
 - Exit `101` remains reachable in principle — a panic outside the contained
   region, an abort, a stack overflow. What changed is that the two routes anyone
   has actually reached it through no longer lead there.
-- No input is known that panics with the current dependencies: the two that did
-  were corrected by the upgrade that AD-0006 records. The containment therefore
-  carries a fault injector for its tests: `PRIM_PANIC_INJECT` panics inside the
-  contained region for any path containing its value, and it is compiled out of
-  every release binary (`#[cfg(debug_assertions)]`). Matching a substring rather
-  than a flag is what lets a test say "this file panics, its neighbours do not",
-  which is the half of #125 about the run continuing.
+- No input is known that panics in a release build. In a debug build a code span
+  with a tab would, and a profile override prevents it (AD-0006). The
+  containment therefore carries a fault injector for its tests:
+  `PRIM_PANIC_INJECT` panics inside the contained region for any path containing
+  its value, and it is compiled out of every release binary
+  (`#[cfg(debug_assertions)]`). Matching a substring rather than a flag is what
+  lets a test say "this file panics, its neighbours do not", which is the half
+  of #125 about the run continuing.
 - `AssertUnwindSafe` asserts only that nothing **prim** observes afterwards is
-  inconsistent. Inside the dependencies it is not true: `dprint-core`'s `format`
-  increments a thread-local count and decrements it only on the success path,
-  with no drop guard, so an unwind leaves that thread's count above zero and its
-  bump allocator never reset again. That is a leak in the worker, not wrong
-  output and not undefined behaviour — the count can only be left too high, and
-  too high suppresses the reset. It is bounded by the process for `prim fmt`,
-  and by the session for `prim lsp`, which point 5 deliberately keeps alive.
-  Accepted: a leaked arena in a worker that has already hit a dependency bug
-  costs less than the exit code did.
+  inconsistent. Inside the dependencies it is not true: `dprint-core` 0.68,
+  which the JSON formatter uses, increments a thread-local count and decrements
+  it only on the success path, with no drop guard, so an unwind leaves that
+  thread's count above zero and its bump allocator never reset again. That is a
+  leak in the worker, not wrong output and not undefined behaviour — the count
+  can only be left too high, and too high suppresses the reset. It is bounded by
+  the process for `prim fmt`, and by the session for `prim lsp`, which point 5
+  deliberately keeps alive. Accepted: a leaked arena in a worker that has
+  already hit a dependency bug costs less than the exit code did.
 - Building the workspace with `-C panic=abort` turns the containment into a
   no-op and produces a SIGABRT, again outside the contract. prim sets no such
   profile and ships none; a downstream packager who does gives up this
@@ -160,6 +161,6 @@ single thing a bug report needs for a tidier terminal.
 ---
 
 Satisfies: #125 and #173; removes FR-2.5's #173 caveat and adds FR-5.6a and
-FR-5.6b. Related: AD-0006 (the upgrade that made the per-package debug-assertion
-overrides unnecessary), FR-5.6, FR-6.3, `crates/prim-cli/src/formatting.rs`,
+FR-5.6b. Related: AD-0006 (the debug-assertion override for `dprint-core`),
+FR-5.6, FR-6.3, `crates/prim-cli/src/formatting.rs`,
 `crates/prim-cli/src/argv.rs`, `crates/prim-cli/src/main.rs`.

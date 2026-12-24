@@ -20,6 +20,9 @@ name = "prim_fmt"
 dprint-plugin-json = "0.23"
 dprint-plugin-markdown = "0.31.1"
 pretty_yaml = "0.6"
+# Finds the blocks for the definition list guard (AD-0021) and compares the
+# source with the result (AD-0023).
+pulldown-cmark = { version = "0.13", default-features = false }
 # Markdown content linter (lint-only). `default-features = false` drops the
 # `native` feature (tokio/tower-lsp/notify/…) and `parallel` (rayon); prim never
 # invokes rumdl's formatter, LSP, or file walker — only `rumdl_lib::lint`.
@@ -31,7 +34,6 @@ thiserror = "2"
 toml = "1"
 
 [dev-dependencies]
-pulldown-cmark = { version = "0.11", default-features = false }
 criterion = { version = "0.8.2", features = ["html_reports"] }
 jsonc-parser = { version = "0.33", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }

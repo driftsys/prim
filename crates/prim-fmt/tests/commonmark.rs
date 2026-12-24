@@ -8,10 +8,11 @@ use pulldown_cmark::{CodeBlockKind, Event, LinkType, Parser, Tag, TagEnd};
 use serde::Deserialize;
 
 /// prim returns an error and leaves the file unchanged.
-const REFUSED: &[u32] = &[];
+const REFUSED: &[u32] = &[196];
 
-/// The formatted example has another meaning.
-const CHANGED: &[u32] = &[112, 118, 129, 196, 642];
+/// `meaning` below is stricter than the check in prim, which accepts these results
+/// (AD-0023).
+const CHANGED: &[u32] = &[112, 118, 129, 642];
 
 /// A second run changes the formatted example again.
 const UNSTABLE: &[u32] = &[];

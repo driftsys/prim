@@ -2177,7 +2177,7 @@ dependencies = [
  "dprint-plugin-markdown",
  "jsonc-parser",
  "pretty_yaml",
- "pulldown-cmark 0.11.3",
+ "pulldown-cmark",
  "rumdl",
  "serde",
  "serde_json",
@@ -2223,17 +2223,6 @@ dependencies = [
  "rusty-fork",
  "tempfile",
  "unarray",
-]
-
-[[package]]
-name = "pulldown-cmark"
-version = "0.11.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "679341d22c78c6c649893cbd6c3278dcbe9fc4faa62fea3a9296ae2b50c14625"
-dependencies = [
- "bitflags",
- "memchr",
- "unicase",
 ]
 
 [[package]]
@@ -2525,7 +2514,7 @@ dependencies = [
  "oxc_parser",
  "oxc_span",
  "percent-encoding",
- "pulldown-cmark 0.13.6",
+ "pulldown-cmark",
  "regex",
  "schemars",
  "serde",

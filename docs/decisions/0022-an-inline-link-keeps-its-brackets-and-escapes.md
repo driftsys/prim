@@ -2,12 +2,12 @@
 
 ## Status
 
-Superseded by the upgrade of the plugin to 0.31 (AD-0006), which writes these
-links correctly. The guard described here was removed before a release contained
-it. Closed #243. Breaking by the AGENTS.md rule: prim's canonical output changes
-for a file that holds an inline link which `dprint-plugin-markdown` 0.22 would
-write in a form that may not be the same link. A file that prim 0.10 left
-unchanged stays unchanged.
+Superseded by the upgrade of the plugin to 0.31 (AD-0006), which keeps the
+brackets and escapes of these links. White space at the ends of a title is
+dropped. The guard described here was removed before a release contained it.
+Closed #243. Breaking by the AGENTS.md rule: prim's canonical output changes for
+a file that holds an inline link which `dprint-plugin-markdown` 0.22 would write
+in a form that may not be the same link.
 
 ## Context
 
@@ -65,21 +65,21 @@ destinations and titles differs from the source, no link of the file is hidden.
 
 ## Consequences
 
-- A link outside these conditions is formatted as by prim 0.10 and can still
-  lose its brackets.
+- A link outside these conditions can still lose its brackets. When that changes
+  the meaning, prim leaves the file unchanged and reports it (AD-0023).
 - A spelling whose parsed value holds a special character is kept as written,
   even where dprint's form would be the same link, for example `[a](b&amp;c)`.
 - Images do not use this guard.
 - In a table, a delimiter cell can be one column too narrow for each ideographic
   space (U+3000) in a hidden link, because the placeholder is one column wide.
   The next run can correct the width.
-- A footnote reference on the line after a hidden link loses the space before it
-  on the second run, as it does after every other link: `[t](<b c>)`, line
-  break, `[^1]`.
-- A file that holds an inline link is parsed one more time, and a file with a
-  hidden link three more times.
+- A file is refused (AD-0023) when a footnote reference stands on the line after
+  a link, because the space before it is lost on the second run: `[t](<b c>)`,
+  line break, `[^1]`.
+- In each run of the formatter, a file that holds an inline link is parsed one
+  more time, and a file with a hidden link three more times.
 - The guard is temporary. Remove it when the plugin is upgraded, because later
   releases use another parser. Release 0.23.0 still writes `[a](<> "t")` without
   the brackets, so run the tests of the guard against the new release first.
-  `tests/correctness.rs` also uses `pulldown-cmark`, which then becomes a
-  development dependency.
+  Keep the `pulldown-cmark` dependency: the check of the result uses it
+  (AD-0023).

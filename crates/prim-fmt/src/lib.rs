@@ -46,8 +46,8 @@ pub use style::{Indent, LineEnding, Style};
 
 /// Format `source` as the given [`FileKind`] under `style`.
 ///
-/// Returns [`FormatError`] when a structured format cannot be parsed; the CLI
-/// then leaves the file unchanged and reports it (FR-6.3). The `match` is the
+/// Returns [`FormatError`] when the source cannot be parsed, or when a Markdown
+/// result would change the meaning or not be stable (FR-6.2a); the CLI then leaves the file unchanged and reports it (FR-6.3). The `match` is the
 /// dispatch point where structured per-format passes (FR-1) attach.
 pub fn format(kind: FileKind, source: &str, style: &Style) -> Result<String, FormatError> {
     match kind {

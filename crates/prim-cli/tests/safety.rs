@@ -307,7 +307,7 @@ fn an_undecodable_argument_does_not_panic_on_any_entry_point() {
 // #125: prim formats through a rayon pool with no `catch_unwind`, so one
 // panicking dependency took the whole process to exit 101 and the files beside
 // it produced no output either. No input is known that panics with
-// the current dependencies, so these drive the debug-build fault injector
+// the current dependencies and profile, so these drive the debug-build fault injector
 // instead: `PRIM_PANIC_INJECT` panics inside the contained region for any path
 // containing its value. That is what lets one file panic while its neighbours
 // do not.

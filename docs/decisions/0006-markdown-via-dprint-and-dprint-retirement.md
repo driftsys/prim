@@ -20,14 +20,15 @@ dependency of `prim-fmt`, in a `markdown` module. `prim_fmt::format` dispatches
 - Config from `Style`: `line_width = max_line_length.unwrap_or(80)`,
   `text_wrap = TextWrap::Always` (FR-1.1 hard wrap). EOL/final newline stay with
   `hygiene`.
-- **FR-1.6 via the callback:** `format_code_block_text` returns `Ok(None)`, so
-  dprint never reformats embedded code — fenced blocks pass through verbatim.
+- **FR-1.6:** `code_block_skip_format` keeps the content of each fence, also one
+  tagged `markdown` or `md`.
 - dprint's defaults give FR-1.1 canonical output (ATX headings, dash list
   markers, padded tables, normalized blank lines) and its wrapper honors the
   FR-1.1a guardrails (inline code atomic, links not split, tables/code not
   wrapped, hard breaks preserved).
-- CommonMark accepts any input, and no example of its specification gives an
-  error, so the `FormatError::Parse` arm is defensive.
+- CommonMark accepts any input, but the plugin refuses 64 or more nested blocks
+  with `FormatError::Parse`. prim also refuses a result that changes the meaning
+  or is not stable (AD-0023).
 
 Because prim used the same engine and config as the repo's dprint setup, prim's
 output then **matched the existing Markdown byte-for-byte** — the migration
@@ -40,24 +41,25 @@ Release 0.31.1 replaces 0.22.1. It has its own CommonMark parser.
 Each of the 652 examples of the CommonMark specification 0.31.2 is formatted by
 `crates/prim-fmt/tests/commonmark.rs`:
 
-| Examples                        | 0.22.1 | 0.31.1 |
-| ------------------------------- | -----: | -----: |
-| Refused with an error           |      9 |      0 |
-| Meaning or code content changes |     64 |      5 |
-| A second run changes the result |     14 |      0 |
+| Examples                     | 0.22.1 | 0.31.1 |
+| ---------------------------- | -----: | -----: |
+| Refused                      |     65 |      1 |
+| White space in code or a tag |      7 |      4 |
 
-The five examples are trailing white space in code (112, 118 and 129), a link
-title that spans lines (196) and white space in an HTML tag (642).
+Both columns include the guards of prim and the check of AD-0023, which refuses
+a result that changes the meaning. The refused example is a link title that
+spans lines (196). The four others lose white space at a line end in code (112,
+118 and 129) or in an HTML tag (642), which FR-2.1 asks for.
 
 Settings that differ from the defaults of the plugin:
 
 | Setting                           | Value   | Reason                                                                                                                                                                 |
 | --------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `wrap_code_spans`                 | `false` | FR-1.1a: inline code is not broken. It also keeps a line that ends in code on fewer lines than before, because 0.22.1 kept a line break that stood inside a code span. |
+| `code_block_skip_format`          | `true`  | FR-1.6                                                                                                                                                                 |
 | `code_block_preserve_indentation` | `true`  | FR-1.6                                                                                                                                                                 |
 | `code_block_preserve_blank_lines` | `true`  | FR-1.6                                                                                                                                                                 |
 | `html_skip_format`                | `true`  | prim does not format HTML                                                                                                                                              |
-| `front_matter_skip_format`        | `true`  | prim does not format front matter                                                                                                                                      |
 
 The upgrade is breaking by the AGENTS.md rule, because the layout of existing
 files changes. Most changes are a code span that moves to one line and the text
@@ -67,19 +69,23 @@ These workarounds are removed, because the plugin no longer needs them:
 
 - the inline link guard (AD-0022)
 - the pass that moved text off the closing line of an HTML comment (#99)
-- the profile overrides that disabled the debug assertions of `dprint-core` and
-  `dprint-plugin-markdown`. The assertions stopped on a code span with a line
-  break and on white space inside a word. The regression tests stay:
-  `inline_code_spanning_a_newline_does_not_panic` and
-  `whitespace_inside_a_word_does_not_panic`.
+- the guard for code fences tagged `markdown` or `md`, which
+  `code_block_skip_format` replaces
+- the profile override that disabled the debug assertions of
+  `dprint-plugin-markdown`. They stopped on white space inside a word; the
+  regression test `whitespace_inside_a_word_does_not_panic` stays.
+
+The profile override for `dprint-core` stays: a debug build still stops on a
+code span with a tab (`a_tab_in_a_code_span_does_not_panic`).
 
 A code span that is longer than the line width now makes a long line.
 `prim lint` does not report it, but another linter can: markdownlint reports it
 as MD013.
 
-Two guards stay: the one for definition lists (AD-0021), and the one for code
-fences tagged `markdown` or `md`, which the plugin formats without a call to the
-callback.
+Two guards stay. One keeps definition lists (AD-0021). The other removes the own
+indentation of the first line of an HTML block: the plugin keeps it while it
+indents the list around the block again, so the block would move into or out of
+a list item.
 
 ## Decision: retire dprint
 

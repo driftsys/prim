@@ -3,6 +3,7 @@
 use std::fs;
 
 use assert_cmd::Command;
+use predicates::prelude::PredicateBooleanExt;
 
 fn prim() -> Command {
     Command::cargo_bin("prim").unwrap()
@@ -112,9 +113,8 @@ fn fenced_code_and_link_preserved_in_place() {
 
 #[test]
 fn whitespace_inside_a_word_does_not_panic() {
-    // Issue #115: dprint-plugin-markdown asserts, in debug builds only, that
-    // a word holds no whitespace other than U+00A0 — see AD-0006 for the full
-    // condition and the dev-profile override that silences it. This pins the
+    // Issue #115: dprint-plugin-markdown 0.22 asserted, in debug builds only,
+    // that a word holds no whitespace other than U+00A0. This pins the
     // file path end to end; the whole character set is covered by
     // prim-fmt's markdown::tests::whitespace_inside_a_word_does_not_panic.
     let dir = tempfile::tempdir().unwrap();
@@ -129,7 +129,7 @@ fn whitespace_inside_a_word_does_not_panic() {
 
 #[test]
 fn check_passes_on_a_definition_list() {
-    // Issue #229: dprint rewraps `Term` / `: definition` into one paragraph, so
+    // Issue #229: dprint 0.22 rewrapped `Term` / `: definition` into one paragraph, so
     // a file kept as written by `markspec fmt` failed the gate.
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("d.md");
@@ -154,4 +154,79 @@ fn fmt_keeps_the_brackets_that_a_link_needs() {
     prim().arg("fmt").arg(&file).assert().code(0);
     assert_eq!(fs::read_to_string(&file).unwrap(), content);
     prim().arg("fmt").arg("--check").arg(&file).assert().code(0);
+}
+
+/// Formatting would move the quote out of the list item (AD-0023).
+const REFUSED: &str = "> - a\n>   > q\n";
+
+#[test]
+fn a_named_file_whose_meaning_would_change_is_an_error_and_unchanged() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("doc.md");
+    fs::write(&file, REFUSED).unwrap();
+
+    for args in [
+        &["fmt"][..],
+        &["fix"],
+        &["fmt", "--check"],
+        &["fmt", "--diff"],
+        &["fmt", "--check-idempotence"],
+        &["fmt", "--dry-run", "--format", "json"],
+    ] {
+        prim()
+            .args(args)
+            .arg(&file)
+            .assert()
+            .code(2)
+            .stderr(predicates::str::contains(
+                "doc.md: not formatted, because the result would change the meaning",
+            ));
+        assert_eq!(fs::read_to_string(&file).unwrap(), REFUSED, "{args:?}");
+    }
+}
+
+#[test]
+fn a_walk_warns_about_a_file_whose_meaning_would_change_and_formats_the_others() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("doc.md");
+    let other = dir.path().join("other.md");
+    fs::write(&file, REFUSED).unwrap();
+    fs::write(&other, "#   Title\n").unwrap();
+
+    prim()
+        .arg(dir.path())
+        .assert()
+        .success()
+        .stderr(predicates::str::is_match("warning: .*doc.md: not formatted").unwrap());
+
+    assert_eq!(fs::read_to_string(&file).unwrap(), REFUSED);
+    assert_eq!(fs::read_to_string(&other).unwrap(), "# Title\n");
+}
+
+#[test]
+fn stdin_whose_meaning_would_change_is_returned_unchanged() {
+    prim()
+        .args(["fmt", "--stdin-filepath", "doc.md"])
+        .write_stdin(REFUSED)
+        .assert()
+        .code(2)
+        .stdout(REFUSED);
+}
+
+#[test]
+fn a_file_that_prim_refuses_to_format_is_still_linted() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("doc.md");
+    fs::write(&file, format!("{REFUSED}\n[b](#missing)\n")).unwrap();
+
+    prim().arg("fmt").arg(&file).assert().code(2);
+    for path in [dir.path(), file.as_path()] {
+        prim()
+            .arg("lint")
+            .arg(path)
+            .assert()
+            .code(1)
+            .stdout(predicates::str::contains("MD051"))
+            .stderr(predicates::str::contains("not formatted").not());
+    }
 }

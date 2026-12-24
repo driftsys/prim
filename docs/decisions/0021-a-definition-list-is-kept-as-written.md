@@ -56,21 +56,22 @@ two-space hard break inside the paragraph is written back as a trailing
 backslash, as dprint does for prose, because whitespace hygiene would strip the
 spaces.
 
-The paragraph ends where a block ends it: at a blank line, a fence, an ATX
-heading, a thematic break, a deeper blockquote, or a list item. A line with
-fewer quote markers is a lazy continuation and stays in the paragraph. A bullet
-or an ordered item numbered 1 ends it at any position. A marker to the left of
-the paragraph's content column is a sibling or enclosing item and ends it
-whatever its number. A setext underline (`---` or `===`) makes the paragraph a
-heading. Fenced code and indented code are never inspected; a line indented four
-columns past the innermost list item is code. The sentinel carries a nonce, as
-the fence-language guard does, so it cannot match text the author wrote.
+`pulldown-cmark` finds the paragraphs, so the guard does not decide itself where
+a paragraph, a fence or a list item starts and ends. The sentinel carries a
+nonce, so it cannot match text the author wrote. Only a whole line that holds
+the container prefix and the sentinel is replaced.
 
-A paragraph that starts with a marker, and a setext heading, are not definition
-lists. There, a private-use character that the source does not contain stands
-for the colon of each marker while dprint runs. dprint then sees the prose or
-the heading that CommonMark sees. The character is one column wide, so the
-wrapping is the same.
+A paragraph is kept as written only when its lines, at their new indentation,
+are still one paragraph. An indented `- a` in a definition is text, but at the
+start of a line it would be a list. Such a paragraph, one that starts with a
+marker, and a heading are formatted as prose. There, a private-use character
+that the source does not contain stands for the colon of each marker while
+dprint runs. dprint then sees the prose or the heading that CommonMark sees. The
+character is one column wide, so the wrapping is the same.
+
+A source can hold all 6,400 private-use characters, and dprint can join a
+sentinel with other text. The check of the result (AD-0023) then refuses the
+file when its meaning would change.
 
 ## Consequences
 
@@ -84,4 +85,4 @@ wrapping is the same.
   items and paragraphs around it are formatted as before.
 - A definition line after a blank line is a separate paragraph and is wrapped as
   prose.
-- The result is stable under repeated formatting.
+- The result is stable under repeated formatting (FR-6.2a).

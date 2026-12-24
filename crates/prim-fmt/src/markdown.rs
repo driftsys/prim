@@ -4,6 +4,7 @@ use dprint_plugin_markdown::configuration::{ConfigurationBuilder, TextWrap};
 use dprint_plugin_markdown::{ArenaPool, format_text};
 
 mod definition_list;
+mod meaning;
 
 use crate::hygiene::hygiene;
 use crate::{FormatError, Style};
@@ -14,155 +15,62 @@ use crate::{FormatError, Style};
 /// Prose is hard-wrapped to `style.max_line_length` (else 80) with the FR-1.1a
 /// guardrails honored by dprint (inline code atomic, links not split, tables and
 /// fenced code not wrapped, hard breaks preserved). A definition list is kept
-/// as written by prim's own guard (`definition_list`). Fenced code-block contents
-/// are preserved verbatim (FR-1.6): the `format_code_block_text` callback returns
-/// `Ok(None)`, so dprint never reformats embedded code.
+/// as written by prim's own guard (`definition_list`). The content of a fenced
+/// code block is preserved verbatim (FR-1.6).
+///
+/// The result is stable (FR-6.1) and says what `source` says. Without such a
+/// result this returns an error, and the caller leaves the file unchanged
+/// (FR-6.3).
 pub fn format(source: &str, style: &Style) -> Result<String, FormatError> {
     // dprint drops a byte-order mark. The guards must see the text that dprint
     // parses, so none may be left for it to drop.
     let source = source.trim_start_matches('\u{feff}');
+    let result = until_stable(source, |text| format_once(text, style))?;
+    if result == source || meaning::is_same(source, &result) {
+        Ok(result)
+    } else {
+        Err(FormatError::MeaningChanged)
+    }
+}
+
+/// The last run only confirms that the result is stable.
+const MAX_RUNS: usize = 3;
+
+/// The first result of `run` that another run does not change.
+fn until_stable(
+    source: &str,
+    run: impl Fn(&str) -> Result<String, FormatError>,
+) -> Result<String, FormatError> {
+    let mut result = source.to_string();
+    for _ in 0..MAX_RUNS {
+        let next = run(&result)?;
+        if next == result {
+            return Ok(result);
+        }
+        result = next;
+    }
+    Err(FormatError::Unstable)
+}
+
+fn format_once(source: &str, style: &Style) -> Result<String, FormatError> {
     let config = ConfigurationBuilder::new()
         .line_width(style.max_line_length.unwrap_or(80) as u32)
         .text_wrap(TextWrap::Always)
         .wrap_code_spans(false)
+        // FR-1.6: the content of a fence is kept, also one tagged `markdown`.
+        .code_block_skip_format(true)
         .code_block_preserve_indentation(true)
         .code_block_preserve_blank_lines(true)
         .html_skip_format(true)
-        .front_matter_skip_format(true)
         .build();
 
-    let (guard_markdown, guard_md) = fence_sentinels(source);
-    let definition_lists = definition_list::guard(source);
-    let guarded = guard_markdown_fences(&definition_lists.text, &guard_markdown, &guard_md);
-    let result = format_text(&guarded, &config, &ArenaPool::new(), |_, _, _| Ok(None));
-    match result {
-        Ok(Some(formatted)) => {
-            // Restore the guarded tags. A plain replace is safe: the sentinels
-            // are absent from `source` (see `fence_sentinels`), so every
-            // occurrence in `formatted` was introduced by the guard step —
-            // including one dprint may have moved while reflowing prose.
-            let restored = formatted
-                .replace(&guard_markdown, "markdown")
-                .replace(&guard_md, "md");
-            let restored = definition_lists.restore(&restored);
-            Ok(hygiene(&restored, style))
-        }
-        // dprint changed nothing: only the definition-list restore can differ.
-        Ok(None) => Ok(hygiene(
-            &definition_lists.restore(&definition_lists.text),
-            style,
-        )),
-        Err(err) => Err(FormatError::Parse(err.to_string())),
-    }
-}
-
-/// dprint-plugin-markdown unconditionally recurses into fenced blocks tagged
-/// `markdown`/`md` (the tag is matched before the code-block callback runs),
-/// which would violate FR-1.6. Guard: swap the fence language for a sentinel
-/// tag dprint treats as foreign (and therefore preserves verbatim), then
-/// restore it after formatting.
-///
-/// The sentinels are derived from `source` so they cannot already occur in it.
-/// Restoration is then a plain replace that neither clobbers a document that
-/// legitimately contains the sentinel text (e.g. docs describing this
-/// mechanism) nor leaks a sentinel that dprint relocated while reflowing prose.
-fn fence_sentinels(source: &str) -> (String, String) {
-    let mut nonce = 0u32;
-    loop {
-        let markdown = format!("prim-guard-{nonce}-markdown");
-        let md = format!("prim-guard-{nonce}-md");
-        if !source.contains(&markdown) && !source.contains(&md) {
-            return (markdown, md);
-        }
-        nonce += 1;
-    }
-}
-
-/// Rewrite the language word of every fenced-code opening line tagged exactly
-/// `markdown`/`md` to its sentinel. Lines are inspected structurally: optional
-/// indentation and blockquote markers, a run of ≥ 3 backticks or tildes, then
-/// the info string's first word.
-fn guard_markdown_fences(source: &str, guard_markdown: &str, guard_md: &str) -> String {
-    let swaps = [("markdown", guard_markdown), ("md", guard_md)];
-    source
-        .split_inclusive('\n')
-        .map(|line| swap_fence_language_line(line, &swaps))
-        .collect()
-}
-
-fn swap_fence_language_line(line: &str, swaps: &[(&str, &str)]) -> String {
-    let bytes = line.as_bytes();
-    let mut i = 0;
-    // Optional indentation and blockquote markers ("  > > ").
-    while i < bytes.len() && (bytes[i] == b' ' || bytes[i] == b'>') {
-        i += 1;
-    }
-    let fence_char = match bytes.get(i) {
-        Some(b'`') => b'`',
-        Some(b'~') => b'~',
-        _ => return line.to_string(),
-    };
-    let fence_start = i;
-    while i < bytes.len() && bytes[i] == fence_char {
-        i += 1;
-    }
-    if i - fence_start < 3 {
-        return line.to_string();
-    }
-    let lang_start = i;
-    while i < bytes.len() && !bytes[i].is_ascii_whitespace() {
-        i += 1;
-    }
-    let lang = &line[lang_start..i];
-    for (from, to) in swaps {
-        if lang == *from {
-            return format!("{}{}{}", &line[..lang_start], to, &line[i..]);
-        }
-    }
-    line.to_string()
-}
-
-/// Byte length of a line's block-container prefix — indentation, blockquote
-/// markers, and one list marker — after which the line's own content starts.
-fn container_prefix_len(line: &str) -> usize {
-    let bytes = line.as_bytes();
-    let mut i = 0;
-    let space_run = |bytes: &[u8], mut i: usize| {
-        while i < bytes.len() && (bytes[i] == b' ' || bytes[i] == b'\t') {
-            i += 1;
-        }
-        i
-    };
-
-    i = space_run(bytes, i);
-    while i < bytes.len() && bytes[i] == b'>' {
-        i = space_run(bytes, i + 1);
-    }
-
-    // One list marker: a bullet, or digits followed by `.`/`)`. A marker counts
-    // only when whitespace separates it from the content.
-    let marker_start = i;
-    let mut after_marker = i;
-    match bytes.get(after_marker) {
-        Some(b'-' | b'*' | b'+') => after_marker += 1,
-        Some(c) if c.is_ascii_digit() => {
-            while after_marker < bytes.len() && bytes[after_marker].is_ascii_digit() {
-                after_marker += 1;
-            }
-            match bytes.get(after_marker) {
-                Some(b'.' | b')') => after_marker += 1,
-                _ => after_marker = marker_start,
-            }
-        }
-        _ => {}
-    }
-    if after_marker > marker_start {
-        let content = space_run(bytes, after_marker);
-        if content > after_marker {
-            i = content;
-        }
-    }
-    i
+    let guarded = definition_list::guard(source);
+    let formatted = format_text(&guarded.text, &config, &ArenaPool::new(), |_, _, _| {
+        Ok(None)
+    })
+    .map_err(|err| FormatError::Parse(err.to_string()))?;
+    let formatted = formatted.as_deref().unwrap_or(&guarded.text);
+    Ok(hygiene(&guarded.restore(formatted), style))
 }
 
 #[cfg(test)]
@@ -172,6 +80,87 @@ mod tests {
 
     fn max_line_width(s: &str) -> usize {
         s.lines().map(|l| l.chars().count()).max().unwrap_or(0)
+    }
+
+    #[test]
+    fn a_result_that_changes_the_meaning_is_refused() {
+        let result = format("> - a\n>   > q\n", &Style::default());
+        assert!(matches!(result, Err(FormatError::MeaningChanged)));
+    }
+
+    #[test]
+    fn the_result_is_the_first_stable_one() {
+        // Each run removes one letter until `stable` is left.
+        let result = |source: &str, stable: &str| {
+            until_stable(source, |text| {
+                Ok(if text == stable {
+                    text.to_string()
+                } else {
+                    text[1..].to_string()
+                })
+            })
+        };
+        assert_eq!(result("c", "c").unwrap(), "c");
+        assert_eq!(result("bc", "c").unwrap(), "c");
+        assert_eq!(result("abc", "c").unwrap(), "c");
+        assert!(matches!(result("aabc", "c"), Err(FormatError::Unstable)));
+    }
+
+    #[test]
+    fn a_code_span_that_crosses_the_width_stays_on_one_line() {
+        let source = format!(
+            "{}`code span that crosses the limit` end\n",
+            "word ".repeat(13)
+        );
+        let out = format(&source, &Style::default()).unwrap();
+        assert!(
+            out.contains("`code span that crosses the limit`"),
+            "{out:?}"
+        );
+    }
+
+    #[test]
+    fn a_tab_in_a_code_span_does_not_panic() {
+        let source = "`a\tb`\n";
+        assert_eq!(format(source, &Style::default()).unwrap(), source);
+    }
+
+    #[test]
+    fn the_content_of_a_fence_is_kept_for_each_tag() {
+        for tag in ["markdown", "md", "MD", "Markdown", "js", "json", ""] {
+            let source = format!("```{tag}\n#    x\n*   y\n\n\n  {{ }}\n```\n");
+            for marks in ["", "\u{feff}"] {
+                let marked = format!("{marks}{source}");
+                assert_eq!(format(&marked, &Style::default()).unwrap(), source);
+            }
+        }
+    }
+
+    #[test]
+    fn front_matter_is_kept() {
+        let source = "---\na:   b\nlist: [1,2]\n---\n\n# T\n";
+        let changed = source.replace("# T", "#   T");
+        assert_eq!(format(&changed, &Style::default()).unwrap(), source);
+    }
+
+    #[test]
+    fn an_html_block_stays_in_its_container() {
+        for (source, formatted) in [
+            (
+                "- a\n    - b\n\n    <!-- about a -->\n",
+                "- a\n  - b\n\n  <!-- about a -->\n",
+            ),
+            (
+                "-   item\n\n  <!-- end -->\n\n-   other\n",
+                "- item\n\n<!-- end -->\n\n- other\n",
+            ),
+            (
+                "-   step\n\n  <pre>\nraw\n  </pre>\n",
+                "- step\n\n<pre>\nraw\n  </pre>\n",
+            ),
+        ] {
+            assert_eq!(format(source, &Style::default()).unwrap(), formatted);
+        }
     }
 
     #[test]
@@ -249,11 +238,9 @@ mod tests {
 
     #[test]
     fn inline_code_spanning_a_newline_does_not_panic() {
-        // dprint-core has a debug-only assertion that panics on an inline code
-        // span containing a newline; disabled for the dprint-core package in the
-        // dev profile (see root Cargo.toml / AD-0006). This valid Markdown must
-        // format without panicking and keep the code text.
-        let src = "A paragraph with `format_text(input, &Opts) -> Result<String, Error>` inline.\n";
+        // dprint-core 0.67 panicked on this in a debug build.
+        let src =
+            "A paragraph with `format_text(input,\n&Opts) -> Result<String, Error>` inline.\n";
         let out = format(src, &Style::default()).unwrap();
         assert!(out.contains("format_text(input"), "code text kept: {out:?}");
         // Idempotent on its own output (which may keep the span across lines).
@@ -301,56 +288,6 @@ mod tests {
         let src = "prose\n\n```markdown\ntext\n```\n\n```md\ntext\n```\n";
         let out = format(src, &Style::default()).unwrap();
         assert!(!out.contains("prim-guard-"), "{out:?}");
-    }
-
-    #[test]
-    fn other_fence_tags_are_untouched_by_the_guard() {
-        let src = "```js\nconst x=1\n```\n";
-        assert_eq!(guard_markdown_fences(src, "GM", "GD"), src);
-    }
-
-    #[test]
-    fn guard_handles_tilde_and_blockquote_fences() {
-        assert_eq!(
-            guard_markdown_fences("~~~markdown\n", "GM", "GD"),
-            "~~~GM\n"
-        );
-        assert_eq!(guard_markdown_fences("> ```md\n", "GM", "GD"), "> ```GD\n");
-        // Round-trip: guarding then restoring returns the original line.
-        let guarded = guard_markdown_fences("> ```md\n", "GM", "GD");
-        assert_eq!(guarded.replace("GD", "md"), "> ```md\n");
-    }
-
-    #[test]
-    fn fence_sentinels_bump_the_nonce_past_any_collision() {
-        assert_eq!(
-            fence_sentinels("nothing here"),
-            (
-                "prim-guard-0-markdown".to_string(),
-                "prim-guard-0-md".to_string()
-            )
-        );
-        // A source already containing the nonce-0 sentinel forces a higher nonce.
-        let (markdown, _) = fence_sentinels("```prim-guard-0-markdown\nx\n```\n");
-        assert_ne!(markdown, "prim-guard-0-markdown");
-    }
-
-    #[test]
-    fn preexisting_sentinel_like_tag_is_preserved() {
-        // A document may legitimately contain a fence whose tag looks like a
-        // guard sentinel (docs describing this mechanism, for instance). The
-        // nonce-based sentinel must not clobber it. The heading forces dprint to
-        // return `Ok(Some(..))`, so the restore step runs.
-        let src = "#  Heading\n\n```prim-guard-0-markdown\nverbatim  content\n```\n";
-        let out = format(src, &Style::default()).unwrap();
-        assert!(
-            out.contains("```prim-guard-0-markdown\n"),
-            "pre-existing sentinel-like tag must survive: {out:?}"
-        );
-        assert!(
-            out.contains("verbatim  content"),
-            "content verbatim: {out:?}"
-        );
     }
 
     #[test]
