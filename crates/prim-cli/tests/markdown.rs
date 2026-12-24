@@ -155,3 +155,41 @@ fn fmt_keeps_the_brackets_that_a_link_needs() {
     assert_eq!(fs::read_to_string(&file).unwrap(), content);
     prim().arg("fmt").arg("--check").arg(&file).assert().code(0);
 }
+
+/// Formatting deletes the definition, so the link would be lost (AD-0023).
+const REFUSED: &str = "[Foo*bar\\]]:my_(url) 'title (with parens)'\n\n[Foo*bar\\]]\n";
+
+#[test]
+fn a_named_file_whose_meaning_would_change_is_an_error_and_unchanged() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("doc.md");
+    fs::write(&file, REFUSED).unwrap();
+
+    for args in [&["fmt"][..], &["fmt", "--check"], &["fmt", "--diff"]] {
+        prim()
+            .args(args)
+            .arg(&file)
+            .assert()
+            .code(2)
+            .stderr(predicates::str::contains("doc.md: not formatted"));
+        assert_eq!(fs::read_to_string(&file).unwrap(), REFUSED, "{args:?}");
+    }
+}
+
+#[test]
+fn a_walk_warns_about_a_file_whose_meaning_would_change_and_formats_the_others() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("doc.md");
+    let other = dir.path().join("other.md");
+    fs::write(&file, REFUSED).unwrap();
+    fs::write(&other, "#   Title\n").unwrap();
+
+    prim()
+        .arg(dir.path())
+        .assert()
+        .success()
+        .stderr(predicates::str::contains("doc.md: not formatted"));
+
+    assert_eq!(fs::read_to_string(&file).unwrap(), REFUSED);
+    assert_eq!(fs::read_to_string(&other).unwrap(), "# Title\n");
+}

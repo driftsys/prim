@@ -7,4 +7,10 @@ pub enum FormatError {
     /// underlying parser's message (including location, when available).
     #[error("{0}")]
     Parse(String),
+    /// The formatted Markdown would say something else than the source.
+    #[error("not formatted, because the result would change the meaning of the file")]
+    MeaningChanged,
+    /// Each run of the Markdown formatter changes the result again.
+    #[error("not formatted, because each run would change the result again")]
+    Unstable,
 }

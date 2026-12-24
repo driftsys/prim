@@ -12,6 +12,11 @@ fn formatted(source: &str) -> String {
     crate::format(FileKind::Markdown, source, &Style::default()).expect("formats")
 }
 
+/// The result before the check that can refuse it (AD-0023).
+fn formatted_once(source: &str) -> String {
+    crate::markdown::format_once(source, &Style::default()).expect("formats")
+}
+
 /// dprint's output without any guard of prim.
 fn dprint(source: &str, width: u32) -> String {
     let config = ConfigurationBuilder::new()
@@ -117,8 +122,8 @@ fn a_guard_that_could_change_the_blocks_is_not_applied() {
         format!("$$x$$\n{definition}"),
     ] {
         assert!(!is_guarded(&source), "guarded: {source:?}");
-        let once = formatted(&source);
-        assert_eq!(formatted(&once), once);
+        let once = formatted_once(&source);
+        assert_eq!(formatted_once(&once), once);
     }
     for source in [
         format!("[f\\]o]: [a](<b {long}>) more text\n"),
@@ -210,14 +215,13 @@ fn a_byte_order_mark_does_not_change_the_result() {
         "[note]: see [a](<b c.md>)\n",
         "```markdown\n*  x\n```\n\n[a](<b c.md>)\n",
     ] {
-        assert_eq!(formatted(&format!("\u{feff}{source}")), formatted(source));
-        assert_eq!(
-            formatted(&format!("\u{feff}\u{feff}{source}")),
-            formatted(source)
-        );
+        let format = |source: &str| {
+            crate::format(FileKind::Markdown, source, &Style::default())
+                .map_err(|error| error.to_string())
+        };
+        assert_eq!(format(&format!("\u{feff}{source}")), format(source));
+        assert_eq!(format(&format!("\u{feff}\u{feff}{source}")), format(source));
     }
-    let kept = formatted("\u{feff}[foo]: [a](<b c.md>)\nmore text\n");
-    assert!(kept.starts_with("[foo]: [a]("), "{kept:?}");
 }
 
 #[test]

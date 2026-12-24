@@ -664,6 +664,10 @@ default, format-in-place action.
   surface for this guarantee and never writes to disk.
 - **FR-6.2** _(semantic preservation)_ Formatting shall not change the parsed
   data model of a JSON/JSONC/YAML/TOML document.
+- **FR-6.2a** _(Markdown meaning)_ prim shall return a formatted Markdown
+  document only when it says what the source says and a further run does not
+  change it. prim shall treat any other Markdown file as an unparseable file
+  (FR-6.3). AD-0023 defines "says what the source says".
 - **FR-6.3** _(fail-safe)_ An unparseable file shall be left byte-for-byte
   unchanged and reported, with the severity graded by how prim reached it —
   FR-4.6's rule that an explicitly named path is handled strictly. A file named

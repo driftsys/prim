@@ -199,7 +199,7 @@ fn sarif_reports_operational_failures_as_error_results() {
     for (code, description) in [
         (
             "format::parse",
-            "a selected structured input could not be parsed",
+            "a selected input could not be parsed, or formatting would change its meaning",
         ),
         ("input::read", "prim could not read a selected input"),
         (

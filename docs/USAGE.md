@@ -564,8 +564,9 @@ findings never linger once a file is fixed or closed. Structured formats
 `prim lint` covers for those kinds today.
 
 Requesting to format a file prim does not own, or one that is already canonical,
-returns no edits; a file prim cannot parse is left untouched (no edits),
-matching `--stdin-filepath`'s fail-safe contract.
+returns no edits; a file prim cannot parse, or a Markdown file whose meaning
+formatting would change, is left untouched (no edits), matching
+`--stdin-filepath`'s fail-safe contract.
 
 The server honors `.editorconfig` exactly as the CLI does; the client's
 `FormattingOptions` (tab size, insert-spaces) are ignored in favour of prim's
@@ -669,8 +670,9 @@ prim's JSON report is intentionally small and stable:
 - `findings` contains one object per reported finding.
 - `errors` is always present. Operational failures use stable codes:
   `input::read`, `format::parse`, `internal::panic`, `scope::empty`, and
-  `scope::resolve`. File failures include `path`; run-wide scope failures do
-  not.
+  `scope::resolve`. `format::parse` also covers a Markdown file that prim leaves
+  unchanged because formatting would change its meaning. File failures include
+  `path`; run-wide scope failures do not.
 - `line` and `column` appear only when prim has a concrete source position.
 - `path_encoded` appears only when the path is not valid UTF-8: it carries the
   path's bytes percent-encoded, because JSON strings cannot hold them and `path`
@@ -1007,6 +1009,11 @@ Scope notes:
 > [Specification](SPEC.md).
 
 ## Format notes
+
+- prim leaves a Markdown file unchanged and reports it when the formatted text
+  would say something else, or when each run would change it again (AD-0023).
+  This is an error (exit `2`) for a named file and a warning in a directory
+  walk.
 
 - `.json` files are parsed leniently as JSONC: comments and trailing commas are
   accepted on input (trailing commas are removed on output). prim never rejects

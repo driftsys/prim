@@ -7,6 +7,7 @@ use dprint_plugin_markdown::format_text;
 
 mod definition_list;
 mod inline_link;
+mod meaning;
 
 use crate::hygiene::hygiene;
 use crate::{FormatError, Style};
@@ -22,10 +23,36 @@ use crate::{FormatError, Style};
 /// AD-0022 lists (`inline_link`). Fenced code-block contents
 /// are preserved verbatim (FR-1.6): the `format_code_block_text` callback returns
 /// `Ok(None)`, so dprint never reformats embedded code.
+///
+/// The result is stable (FR-6.1) and says what `source` says. Without such a
+/// result this returns an error, and the caller leaves the file unchanged
+/// (FR-6.3).
 pub fn format(source: &str, style: &Style) -> Result<String, FormatError> {
     // dprint drops a byte-order mark. The guards must see the text that dprint
     // parses, so none may be left for it to drop.
     let source = source.trim_start_matches('\u{feff}');
+    let mut result = format_once(source, style)?;
+    if result == source {
+        return Ok(result);
+    }
+    for _ in 1..MAX_RUNS {
+        let next = format_once(&result, style)?;
+        if next == result {
+            return if meaning::is_same(source, &result) {
+                Ok(result)
+            } else {
+                Err(FormatError::MeaningChanged)
+            };
+        }
+        result = next;
+    }
+    Err(FormatError::Unstable)
+}
+
+/// The last run only confirms that the result is stable.
+const MAX_RUNS: usize = 3;
+
+fn format_once(source: &str, style: &Style) -> Result<String, FormatError> {
     let config = ConfigurationBuilder::new()
         .line_width(style.max_line_length.unwrap_or(80) as u32)
         .text_wrap(TextWrap::Always)
@@ -276,6 +303,21 @@ mod tests {
 
     fn max_line_width(s: &str) -> usize {
         s.lines().map(|l| l.chars().count()).max().unwrap_or(0)
+    }
+
+    #[test]
+    fn a_result_that_changes_the_meaning_or_is_not_stable_is_refused() {
+        let error = |source: &str| format(source, &Style::default()).unwrap_err();
+        assert!(matches!(
+            error("[foo]: /url\n\n[foo]\n"),
+            FormatError::MeaningChanged
+        ));
+        // The second run changes the result, and the third run confirms it.
+        assert!(matches!(
+            error("- Foo\n- * * *\n"),
+            FormatError::MeaningChanged
+        ));
+        assert!(matches!(error("` `` `\n"), FormatError::Unstable));
     }
 
     #[test]
