@@ -15,7 +15,8 @@ const REFUSED: &[u32] = &[
     573, 574, 575, 587, 588, 589, 591, 642,
 ];
 
-/// The formatted example has another meaning.
+/// `meaning` below is stricter than the check in prim, which accepts these results
+/// (AD-0023).
 const CHANGED: &[u32] = &[112, 118, 129, 318, 335, 337, 640];
 
 /// A second run changes the formatted example again.

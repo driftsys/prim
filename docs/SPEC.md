@@ -429,7 +429,8 @@ default, format-in-place action.
   second pass still changes bytes. It lists each failing file on stdout, exits
   `0` when every second pass is stable (`2` when it examined nothing, FR-4.4c),
   and uses the normal discovery/classify rules (structured formats plus the
-  orphan hygiene allowlist only).
+  orphan hygiene allowlist only). A Markdown file that prim refuses (FR-6.2a)
+  has no result to compare; it is reported under FR-6.3.
 - **FR-5.3b** `prim fmt --dry-run --format json PATH...` and
   `prim fix --dry-run --format json PATH...` shall emit a versioned, exact,
   no-write effect plan. Each effect is a whole-file `replace_contents` operation

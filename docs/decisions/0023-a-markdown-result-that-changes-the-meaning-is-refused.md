@@ -32,9 +32,10 @@ reference definitions. These differences do not count, because prim makes them
 on purpose:
 
 - a run of white space in text or in a code span equals one space
-- the indentation of an HTML block
-- white space at the end of a line of a code block, and empty lines at the end
-  of a code block
+- white space at the end of a line, except a hard line break
+- empty lines at the end of a code block or an HTML block
+- the indentation of an HTML block; when the block holds `<pre>` or
+  `<textarea>`, only the indentation of its first line
 - the line ending
 
 A file that fails is reported under FR-6.3's grading: an error for a named file,
@@ -42,6 +43,8 @@ a warning in a directory walk. A walk therefore still formats the other files.
 
 ## Consequences
 
+- `prim lint` does not format a Markdown file, so it also reports the findings
+  of a file that `prim fmt` refuses.
 - A file can stay unformatted until its cause has a guard or its author rewrites
   the passage.
 - The check can refuse a correct result, because it compares the elements and

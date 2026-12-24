@@ -10,7 +10,7 @@ pub enum FormatError {
     /// The formatted Markdown would say something else than the source.
     #[error("not formatted, because the result would change the meaning of the file")]
     MeaningChanged,
-    /// Each run of the Markdown formatter changes the result again.
-    #[error("not formatted, because each run would change the result again")]
+    /// Repeated runs of the Markdown formatter do not reach a stable result.
+    #[error("not formatted, because the result would not be stable")]
     Unstable,
 }

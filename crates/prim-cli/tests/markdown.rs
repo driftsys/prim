@@ -3,6 +3,7 @@
 use std::fs;
 
 use assert_cmd::Command;
+use predicates::prelude::PredicateBooleanExt;
 
 fn prim() -> Command {
     Command::cargo_bin("prim").unwrap()
@@ -165,7 +166,14 @@ fn a_named_file_whose_meaning_would_change_is_an_error_and_unchanged() {
     let file = dir.path().join("doc.md");
     fs::write(&file, REFUSED).unwrap();
 
-    for args in [&["fmt"][..], &["fmt", "--check"], &["fmt", "--diff"]] {
+    for args in [
+        &["fmt"][..],
+        &["fix"],
+        &["fmt", "--check"],
+        &["fmt", "--diff"],
+        &["fmt", "--check-idempotence"],
+        &["fmt", "--dry-run", "--format", "json"],
+    ] {
         prim()
             .args(args)
             .arg(&file)
@@ -188,8 +196,35 @@ fn a_walk_warns_about_a_file_whose_meaning_would_change_and_formats_the_others()
         .arg(dir.path())
         .assert()
         .success()
-        .stderr(predicates::str::contains("doc.md: not formatted"));
+        .stderr(predicates::str::is_match("warning: .*doc.md: not formatted").unwrap());
 
     assert_eq!(fs::read_to_string(&file).unwrap(), REFUSED);
     assert_eq!(fs::read_to_string(&other).unwrap(), "# Title\n");
+}
+
+#[test]
+fn stdin_whose_meaning_would_change_is_returned_unchanged() {
+    prim()
+        .args(["fmt", "--stdin-filepath", "doc.md"])
+        .write_stdin(REFUSED)
+        .assert()
+        .code(2)
+        .stdout(REFUSED);
+}
+
+#[test]
+fn a_file_that_prim_refuses_to_format_is_still_linted() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("doc.md");
+    fs::write(&file, format!("{REFUSED}\n[b](#missing)\n")).unwrap();
+
+    for path in [dir.path(), file.as_path()] {
+        prim()
+            .arg("lint")
+            .arg(path)
+            .assert()
+            .code(1)
+            .stdout(predicates::str::contains("MD051"))
+            .stderr(predicates::str::contains("not formatted").not());
+    }
 }

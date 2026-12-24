@@ -211,16 +211,18 @@ fn a_link_is_found_whatever_its_text_and_place() {
 fn a_byte_order_mark_does_not_change_the_result() {
     for source in [
         "[a](<b c.md>)\n",
-        "[foo]: [a](<b c.md>)\nmore text\n",
-        "[note]: see [a](<b c.md>)\n",
+        "see [foo]: [a](<b c.md>)\nmore text\n",
+        "text\n[note]: see [a](<b c.md>)\n",
         "```markdown\n*  x\n```\n\n[a](<b c.md>)\n",
     ] {
-        let format = |source: &str| {
-            crate::format(FileKind::Markdown, source, &Style::default())
-                .map_err(|error| error.to_string())
-        };
-        assert_eq!(format(&format!("\u{feff}{source}")), format(source));
-        assert_eq!(format(&format!("\u{feff}\u{feff}{source}")), format(source));
+        for marks in ["\u{feff}", "\u{feff}\u{feff}"] {
+            let marked = format!("{marks}{source}");
+            let result = |text: &str| {
+                crate::format(FileKind::Markdown, text, &Style::default())
+                    .map_err(|error| error.to_string())
+            };
+            assert_eq!(result(&marked), result(source));
+        }
     }
 }
 
