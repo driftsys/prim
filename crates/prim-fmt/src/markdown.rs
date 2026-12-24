@@ -23,9 +23,9 @@ use crate::{FormatError, Style};
 /// are preserved verbatim (FR-1.6): the `format_code_block_text` callback returns
 /// `Ok(None)`, so dprint never reformats embedded code.
 pub fn format(source: &str, style: &Style) -> Result<String, FormatError> {
-    // dprint and `hygiene` drop a byte-order mark. The guards must see the text
-    // that dprint parses.
-    let source = source.strip_prefix('\u{feff}').unwrap_or(source);
+    // dprint drops a byte-order mark. The guards must see the text that dprint
+    // parses, so none may be left for it to drop.
+    let source = source.trim_start_matches('\u{feff}');
     let config = ConfigurationBuilder::new()
         .line_width(style.max_line_length.unwrap_or(80) as u32)
         .text_wrap(TextWrap::Always)

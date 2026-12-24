@@ -211,6 +211,10 @@ fn a_byte_order_mark_does_not_change_the_result() {
         "```markdown\n*  x\n```\n\n[a](<b c.md>)\n",
     ] {
         assert_eq!(formatted(&format!("\u{feff}{source}")), formatted(source));
+        assert_eq!(
+            formatted(&format!("\u{feff}\u{feff}{source}")),
+            formatted(source)
+        );
     }
     let kept = formatted("\u{feff}[foo]: [a](<b c.md>)\nmore text\n");
     assert!(kept.starts_with("[foo]: [a]("), "{kept:?}");

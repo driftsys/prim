@@ -40,9 +40,9 @@ a private-use character that the source neither contains nor names by number
 same as for the visible link. The text comes back exactly as the author wrote
 it.
 
-Links are found with `pulldown-cmark` 0.11, the parser that the plugin uses. A
-byte-order mark is removed first, as the plugin does, so that both parse the
-same text.
+Links are found with `pulldown-cmark` 0.11, the parser that the plugin uses. The
+plugin drops a byte-order mark, so every leading one is removed first. Both then
+parse the same text.
 
 A link is hidden only when all of these hold:
 
