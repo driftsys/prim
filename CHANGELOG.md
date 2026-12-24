@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.11.0] (2026-12-24)
+
+### Bug Fixes
+
+- **prim-fmt:** upgrade dprint-plugin-markdown to 0.31 ([#249]) ([1d6720d]),
+  closes [#246], [#99], refs [#247]
+- **prim-fmt:** keep the brackets and escapes of an inline link ([#244])
+  ([7e9755f]), closes [#243]
+
+### Features
+
+- **prim-fmt:** refuse a Markdown result that changes the meaning ([#250])
+  ([2625786]), refs [#247]
+
+### BREAKING CHANGES
+
+- The layout of existing Markdown files changes. Mostly, an inline code span is no
+  longer broken over two lines, so a span that is longer than the line width makes
+  a long line. Some other line breaks move too, for example before a number that
+  would start a list. A file with 64 or more nested blocks is refused.
+- `prim fmt` leaves a Markdown file unchanged and reports it when the formatted
+  text would say something else, or when the result is not stable. This is an
+  error for a named file and a warning in a directory walk.
+- `prim fmt` keeps the angle brackets and escapes that an inline link needs.
+
+[0.11.0]: https://github.com/driftsys/prim/compare/v0.10.0...v0.11.0
+[1d6720d]: https://github.com/driftsys/prim/commit/1d6720d
+[#249]: https://github.com/driftsys/prim/issues/249
+[#246]: https://github.com/driftsys/prim/issues/246
+[#99]: https://github.com/driftsys/prim/issues/99
+[#247]: https://github.com/driftsys/prim/issues/247
+[7e9755f]: https://github.com/driftsys/prim/commit/7e9755f
+[#244]: https://github.com/driftsys/prim/issues/244
+[#243]: https://github.com/driftsys/prim/issues/243
+[2625786]: https://github.com/driftsys/prim/commit/2625786
+[#250]: https://github.com/driftsys/prim/issues/250
+
 ## [0.10.0] (2026-11-28)
 
 ### Bug Fixes
