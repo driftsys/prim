@@ -215,6 +215,7 @@ fn meaning_tells_different_documents_apart() {
         ("[a]: b", "[a]: c"),
         ("[a]: b 'c'", "[a]: b 'd'"),
         ("a <br> b", "a \\<br> b"),
+        ("*<br>*", "*\\<br>*"),
         ("a <b c='d  e'>", "a <b c='d e'>"),
         ("<pre>\na\nb\n</pre>", "<pre>\na b\n</pre>"),
     ] {
