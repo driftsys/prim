@@ -16,8 +16,7 @@ Rule exclusion resolves in `prim-cli` from `.editorconfig` and is passed into
 the pure engine as data, so `prim-fmt` keeps doing no I/O.
 
 **Tech Stack:** Rust workspace, `rumdl = "=0.2.35"`
-(`default-features =
-false`), `ec4rs = "1.2"` for `.editorconfig`, `just` for
+(`default-features = false`), `ec4rs = "1.2"` for `.editorconfig`, `just` for
 the task runner, `trycmd` for CLI snapshots.
 
 **Spec:** `docs/wip/2026-08-23-mdlint-tier-model-design.md`
@@ -124,14 +123,12 @@ entirely and put this in its place:
 - [ ] **Step 2: Run the tests to verify they fail**
 
 Run: `cargo test -p prim-fmt mdlint` Expected: FAIL —
-`cannot find function 'is_active'` and `cannot find function
-'is_known_rule'`.
+`cannot find function 'is_active'` and `cannot find function 'is_known_rule'`.
 
 - [ ] **Step 3: Replace the matrix types and table**
 
 In `crates/prim-fmt/src/mdlint.rs`, delete `enum PrimSeverity`,
-`struct
-RulePolicy`, the `rule` constructor, `ACTIVE_RULES` and
+`struct RulePolicy`, the `rule` constructor, `ACTIVE_RULES` and
 `effective_severity` (lines 50-138), and write:
 
 ```rust
@@ -348,8 +345,7 @@ Expected: FAIL — MD025 fires on the first document, because rumdl counts the
 front-matter `title:` as a top-level heading.
 
 Then replace `let cfg = Config::default();` in `lint` with
-`let cfg =
-prim_config();` and add:
+`let cfg = prim_config();` and add:
 
 ```rust
 /// prim's canonical rumdl configuration.

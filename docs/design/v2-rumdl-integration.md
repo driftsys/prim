@@ -69,8 +69,7 @@ rumdl's own subtree is 96 crates; ~31 are already shared with prim's existing
 deps (serde, regex, pulldown-cmark, etc.).
 
 **Heavy `native`-feature crates confirmed ABSENT** with
-`default-features =
-false`: `tokio`, `tower-lsp`, `notify`, `env_logger`, and
+`default-features = false`: `tokio`, `tower-lsp`, `notify`, `env_logger`, and
 `rayon` (the `parallel` feature). The upstream default (`native`) pulls ~243
 crates; turning it off cuts that to the +65 above.
 

@@ -13,8 +13,7 @@ to round-trip, and the Rust ecosystem has few formatter-grade options.
 **`pretty_yaml` (chosen).** A configurable YAML formatter by g-plane, the YAML
 member of the same CST-formatter family (`tiny_pretty` + `yaml_parser`, a rowan
 CST) that backs several dprint plugins.
-`format_text(input, &FormatOptions) ->
-Result<String, SyntaxError>` returns a
+`format_text(input, &FormatOptions) -> Result<String, SyntaxError>` returns a
 parse error directly on invalid YAML — so no separate parse step is needed. It
 preserves comments, anchors/aliases, and block (literal `|` / folded `>`) scalar
 styles, and never reorders. Pure Rust.

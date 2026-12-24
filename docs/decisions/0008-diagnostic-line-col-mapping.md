@@ -45,8 +45,7 @@ token).
 
 **C. Span-preserving parsers already in the stack + one shared mapper
 (chosen).** Add a single pure function,
-`prim_fmt::line_col(source, byte_offset) ->
-(line, col)`, and feed it each
+`prim_fmt::line_col(source, byte_offset) -> (line, col)`, and feed it each
 parser's offset. JSON/JSONC and rumdl already emit 1-indexed line:col, so the
 mapper is used to _cross-check_ them and to _derive_ line:col for TOML and YAML.
 

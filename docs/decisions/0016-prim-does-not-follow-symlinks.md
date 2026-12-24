@@ -118,11 +118,11 @@ Chosen.
 6. A **symlinked directory named directly** is walked, not declined. It is point
    5 seen one component earlier: prim writes to the regular files inside it and
    destroys no link. Declining it would refuse `prim fmt /tmp/...` on any
-   platform where `/tmp` is itself a link, which is the cost that decided point
-   5. A walk still never descends into a symlinked directory it merely passes,
-   so naming one and walking past it answer about different trees. That is the
-   exception AD-0009 already makes for a nested checkout: the answer follows
-   what prim was pointed at.
+   platform where `/tmp` is itself a link, which is the cost that decided
+   point 5. A walk still never descends into a symlinked directory it merely
+   passes, so naming one and walking past it answer about different trees. That
+   is the exception AD-0009 already makes for a nested checkout: the answer
+   follows what prim was pointed at.
 
 Points 1 and 5 look inconsistent until the failure modes are compared, and the
 difference is what makes them one decision rather than two.

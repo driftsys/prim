@@ -223,8 +223,7 @@ dropping it here.
 - **Exit codes.** AD-0007 §4 is unchanged in wording — warnings never raise the
   exit code — but no Markdown finding is a warning any more. `prim lint` at the
   floor tier fails only on defects; at the strict tier it fails on everything it
-  reports, matching rumdl's own default posture (`--fail-on
-  any`).
+  reports, matching rumdl's own default posture (`--fail-on any`).
 - **Issue #102** is resolved for Markdown by construction: nothing warn-only
   survives to need a `--deny-warnings` flag. It stays open only if a future
   non-Markdown content rule wants a warning tier.
