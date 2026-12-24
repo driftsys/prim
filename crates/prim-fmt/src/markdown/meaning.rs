@@ -122,33 +122,32 @@ fn meaning(source: &str) -> Vec<String> {
 }
 
 /// The front matter that starts the document, and the rest of the document. A
-/// fence before an empty line or another fence is a thematic break.
+/// fence before an empty line or another fence does not start front matter.
 fn split_front_matter(source: &str) -> (String, &str) {
-    for fence in ["---\n", "+++\n"] {
-        let Some(rest) = source.strip_prefix(fence) else {
-            continue;
-        };
-        if rest
-            .lines()
-            .next()
-            .is_none_or(|line| ["", fence.trim_end()].contains(&line.trim()))
-        {
-            continue;
+    let Some((first, rest)) = source.split_once('\n') else {
+        return (String::new(), source);
+    };
+    let fence = first.trim_end();
+    let next = rest.lines().next().unwrap_or_default().trim();
+    if !["---", "+++"].contains(&fence) || next.is_empty() || next == fence {
+        return (String::new(), source);
+    }
+    let mut end = 0;
+    for line in rest.split_inclusive('\n') {
+        if line.trim_end() == fence {
+            let (front_matter, body) = (&rest[..end], &rest[end + line.len()..]);
+            // A block scalar such as `|+` or `>2+` keeps the empty lines.
+            let keeps_empty_lines = front_matter
+                .split_whitespace()
+                .any(|word| word.starts_with(['|', '>']) && word.contains('+'));
+            let front_matter = if keeps_empty_lines {
+                trim_line_ends(front_matter)
+            } else {
+                without_line_ends(front_matter)
+            };
+            return (format!("{fence}\n{front_matter}"), body);
         }
-        let mut end = 0;
-        for line in rest.split_inclusive('\n') {
-            if line.trim_end() == fence.trim_end() {
-                let (front_matter, body) = (&rest[..end], &rest[end + line.len()..]);
-                let keeps_empty_lines = front_matter.contains("|+") || front_matter.contains(">+");
-                let front_matter = if keeps_empty_lines {
-                    trim_line_ends(front_matter)
-                } else {
-                    without_line_ends(front_matter)
-                };
-                return (format!("{fence}{front_matter}"), body);
-            }
-            end += line.len();
-        }
+        end += line.len();
     }
     (String::new(), source)
 }
@@ -182,8 +181,8 @@ fn without_line_ends(text: &str) -> String {
     trim_line_ends(text).trim_end_matches('\n').to_string()
 }
 
-/// Indentation can have an effect in `<pre>`, `<textarea>` and `<script>`, and
-/// with the CSS property `white-space`. In other HTML it has none.
+/// The indentation counts where it often has an effect: in `<pre>`, `<textarea>`
+/// and `<script>`, and with the CSS property `white-space`.
 fn html(text: &str) -> String {
     let text = without_line_ends(text);
     let text = text.trim_start_matches(' ');
@@ -256,6 +255,7 @@ mod tests {
             ("a <b  \nc='d'> e", "a <b\nc='d'> e"),
             ("[a](b 'c  \nd')", "[a](b 'c\nd')"),
             ("+++\na = 1  \nb = 2\n+++\n", "+++\na = 1\nb = 2\n+++\n"),
+            ("---  \na: b\n--- \n", "---\na: b\n---\n"),
             ("---\na: b\n\n---\n\nx  y\n", "---\na: b\n---\n\nx y\n"),
         ] {
             assert!(is_same(left, right), "{left:?} and {right:?}");
@@ -297,6 +297,7 @@ mod tests {
             ("- [x] # a\n- b", "- # a\n- [x] b"),
             ("a\n\n---\nb\n\n---\n\nc", "a\n\n---\nb\n---\n\nc"),
             ("---\na: |+\n  b\n\n---\n", "---\na: |+\n  b\n---\n"),
+            ("---\na: >2+\n  b\n\n---\n", "---\na: >2+\n  b\n---\n"),
             ("---\na:\n  b: c\n---\n", "---\na:\nb: c\n---\n"),
             ("[a ](b)c", "[a](b)c"),
             ("a <b>b", "a<b>b"),
