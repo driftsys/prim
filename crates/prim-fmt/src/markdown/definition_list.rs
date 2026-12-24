@@ -1,6 +1,6 @@
 //! Definition-list guard for the Markdown pass (FR-1.1a, issue #229).
 //!
-//! CommonMark has no definition lists, so `dprint-plugin-markdown` sees
+//! CommonMark has no definition lists, but `dprint-plugin-markdown` reads one in
 //!
 //! ```text
 //! Term
@@ -8,12 +8,15 @@
 //! second line.
 //! ```
 //!
-//! as one paragraph and rewraps it to `Term : first line second line.`, which
-//! drops the `:` marker for every tool that does read definition lists. Guard:
-//! swap each such paragraph for a one-word sentinel paragraph before dprint
-//! runs, then put the original lines back afterwards. The text is preserved
-//! as written, not rewrapped, which keeps the result stable under repeated
-//! formatting.
+//! It also takes an indented code block that follows as text of the definition
+//! and joins its lines. Guard: swap each such paragraph for a one-word sentinel
+//! paragraph before dprint runs, then put the original lines back afterwards.
+//! The text is preserved as written, not rewrapped, which keeps the result
+//! stable under repeated formatting.
+//!
+//! A paragraph that starts with a `:` marker, and a setext heading, are not
+//! definition lists for prim. Their markers are hidden from dprint, which then
+//! formats them as the prose or the heading that CommonMark sees.
 
 use super::container_prefix_len;
 
@@ -22,6 +25,8 @@ pub(super) struct Guarded {
     /// The source with each definition-list paragraph replaced by a sentinel.
     pub(super) text: String,
     stem: String,
+    /// Stands for the `:` of each hidden marker. Absent from the source.
+    colon: char,
     /// The original lines of each guarded paragraph, without line endings.
     paragraphs: Vec<Vec<String>>,
 }
@@ -60,6 +65,7 @@ impl Context {
 /// sentinel paragraph. Fenced code and indented code are never inspected.
 pub(super) fn guard(source: &str) -> Guarded {
     let stem = sentinel_stem(source);
+    let colon = colon_placeholder(source);
     let lines: Vec<&str> = source.split_inclusive('\n').collect();
     let mut text = String::with_capacity(source.len());
     let mut paragraphs: Vec<Vec<String>> = Vec::new();
@@ -112,7 +118,14 @@ pub(super) fn guard(source: &str) -> Guarded {
             paragraphs.push(paragraph.iter().map(|line| line.to_string()).collect());
         } else {
             for line in &lines[index..end] {
-                text.push_str(line);
+                match definition_marker(line) {
+                    Some(offset) => {
+                        text.push_str(&line[..offset]);
+                        text.push(colon);
+                        text.push_str(&line[offset + 1..]);
+                    }
+                    None => text.push_str(line),
+                }
             }
         }
         index = end;
@@ -121,15 +134,18 @@ pub(super) fn guard(source: &str) -> Guarded {
     Guarded {
         text,
         stem,
+        colon,
         paragraphs,
     }
 }
 
 impl Guarded {
-    /// Put the original lines back in place of each sentinel in `formatted`.
+    /// Put the hidden colons back, and the original lines in place of each
+    /// sentinel in `formatted`.
     pub(super) fn restore(&self, formatted: &str) -> String {
+        let formatted = formatted.replace(self.colon, ":");
         if self.paragraphs.is_empty() {
-            return formatted.to_string();
+            return formatted;
         }
         let mut out = String::with_capacity(formatted.len());
         for line in formatted.split_inclusive('\n') {
@@ -245,18 +261,26 @@ fn paragraph_end(lines: &[&str], start: usize, base: usize) -> usize {
     end
 }
 
-/// True when the paragraph has a term line followed by a `: ` definition line.
+/// True when the paragraph has a term line followed by a definition line.
 fn has_definition_line(paragraph: &[&str]) -> bool {
     let first = paragraph[0];
     // A setext heading is a heading, not a term and its definitions.
-    if first.trim_start_matches([' ', '>']).starts_with(": ")
-        || is_setext_underline(paragraph[paragraph.len() - 1])
-    {
+    if definition_marker(first).is_some() || is_setext_underline(paragraph[paragraph.len() - 1]) {
         return false;
     }
     paragraph[1..]
         .iter()
-        .any(|line| line.trim_start_matches([' ', '\t', '>']).starts_with(": "))
+        .any(|line| definition_marker(line).is_some())
+}
+
+/// The offset of the `:` that dprint reads as a definition marker: the first
+/// character after indentation and quote markers, before white space or the end
+/// of the line.
+fn definition_marker(line: &str) -> Option<usize> {
+    let content = line.trim_start_matches([' ', '\t', '>']);
+    let after = content.strip_prefix(':')?;
+    (after.is_empty() || after.starts_with([' ', '\t', '\r', '\n']))
+        .then_some(line.len() - content.len())
 }
 
 /// Columns of leading whitespace, a tab counting as four.
@@ -367,6 +391,14 @@ fn sentinel_stem(source: &str) -> String {
         }
         nonce += 1;
     }
+}
+
+/// A private-use character that does not occur in `source`. It is one column
+/// wide, as the colon is, so dprint wraps the line at the same place.
+fn colon_placeholder(source: &str) -> char {
+    ('\u{e000}'..='\u{f8ff}')
+        .find(|c| !source.contains(*c))
+        .unwrap_or(':')
 }
 
 #[cfg(test)]
@@ -541,6 +573,51 @@ mod tests {
         assert!(out.starts_with("## Term"), "{out:?}");
         assert!(!out.contains("prim-guard"), "{out:?}");
         assert_eq!(fmt(&out), out);
+    }
+
+    #[test]
+    fn a_colon_line_before_a_setext_underline_stays_in_the_heading() {
+        assert_eq!(fmt("Term\n: x\n---\n"), "## Term : x\n");
+        assert_eq!(fmt("Term\n: x\n===\n"), "# Term : x\n");
+        assert_eq!(fmt("> Term\n> : x\n> ---\n"), "> ## Term : x\n");
+        assert_eq!(fmt("- Term\n  : x\n  ---\n"), "- ## Term : x\n");
+    }
+
+    #[test]
+    fn code_after_a_definition_stays_code() {
+        let code = "\n    code   here\n    more\n";
+        for paragraph in [
+            "Term\n: d\n",
+            "Term\n:\n",
+            "Term\n:\td\n",
+            "Term\n\n: d\n",
+            "Term\n\n:\n",
+            "Term\n\n:\td\n",
+        ] {
+            let out = fmt(&format!("{paragraph}{code}"));
+            assert!(out.ends_with(code), "{paragraph:?} gave {out:?}");
+        }
+    }
+
+    #[test]
+    fn a_markspec_trailer_after_a_definition_is_kept() {
+        let src = "- [A_0001] T\n\n  Body.\n\n  Term\n  : d\n\n      Id: 01ABC\n      Type: Req\n";
+        assert_eq!(fmt(src), src);
+        let out = fmt(&src.replace("Term\n", "Term\n\n"));
+        assert!(
+            out.ends_with("\n\n      Id: 01ABC\n      Type: Req\n"),
+            "{out:?}"
+        );
+    }
+
+    #[test]
+    fn a_colon_without_white_space_is_no_marker() {
+        assert_eq!(fmt("Term\n:smile: x\n"), "Term :smile: x\n");
+    }
+
+    #[test]
+    fn a_placeholder_character_in_the_source_is_kept() {
+        assert_eq!(fmt("\u{e000}   a\n\n: b\n: c\n"), "\u{e000} a\n\n: b : c\n");
     }
 
     #[test]

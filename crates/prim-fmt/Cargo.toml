@@ -18,12 +18,8 @@ name = "prim_fmt"
 
 [dependencies]
 dprint-plugin-json = "0.23"
-dprint-plugin-markdown = "0.22"
+dprint-plugin-markdown = "0.31.1"
 pretty_yaml = "0.6"
-# The parser of dprint-plugin-markdown 0.22, used by the inline-link guard
-# (AD-0022). Keep the version equal to the one that plugin uses; remove it with
-# the guard when the plugin is upgraded.
-pulldown-cmark = { version = "0.11", default-features = false }
 # Markdown content linter (lint-only). `default-features = false` drops the
 # `native` feature (tokio/tower-lsp/notify/…) and `parallel` (rayon); prim never
 # invokes rumdl's formatter, LSP, or file walker — only `rumdl_lib::lint`.
@@ -35,6 +31,7 @@ thiserror = "2"
 toml = "1"
 
 [dev-dependencies]
+pulldown-cmark = { version = "0.11", default-features = false }
 criterion = { version = "0.8.2", features = ["html_reports"] }
 jsonc-parser = { version = "0.33", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }

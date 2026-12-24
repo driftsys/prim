@@ -1,12 +1,9 @@
 //! Markdown formatting + prose wrap (FR-1.1/1.1a/1.6) via `dprint-plugin-markdown`.
 
-use std::collections::BTreeSet;
-
 use dprint_plugin_markdown::configuration::{ConfigurationBuilder, TextWrap};
-use dprint_plugin_markdown::format_text;
+use dprint_plugin_markdown::{ArenaPool, format_text};
 
 mod definition_list;
-mod inline_link;
 
 use crate::hygiene::hygiene;
 use crate::{FormatError, Style};
@@ -17,9 +14,7 @@ use crate::{FormatError, Style};
 /// Prose is hard-wrapped to `style.max_line_length` (else 80) with the FR-1.1a
 /// guardrails honored by dprint (inline code atomic, links not split, tables and
 /// fenced code not wrapped, hard breaks preserved). A definition list is kept
-/// as written by prim's own guard (`definition_list`), and so are the destination
-/// and title of an inline link that dprint would break, with the exceptions that
-/// AD-0022 lists (`inline_link`). Fenced code-block contents
+/// as written by prim's own guard (`definition_list`). Fenced code-block contents
 /// are preserved verbatim (FR-1.6): the `format_code_block_text` callback returns
 /// `Ok(None)`, so dprint never reformats embedded code.
 pub fn format(source: &str, style: &Style) -> Result<String, FormatError> {
@@ -29,13 +24,17 @@ pub fn format(source: &str, style: &Style) -> Result<String, FormatError> {
     let config = ConfigurationBuilder::new()
         .line_width(style.max_line_length.unwrap_or(80) as u32)
         .text_wrap(TextWrap::Always)
+        .wrap_code_spans(false)
+        .code_block_preserve_indentation(true)
+        .code_block_preserve_blank_lines(true)
+        .html_skip_format(true)
+        .front_matter_skip_format(true)
         .build();
 
     let (guard_markdown, guard_md) = fence_sentinels(source);
     let definition_lists = definition_list::guard(source);
-    let links = inline_link::guard(&definition_lists.text);
-    let guarded = guard_markdown_fences(&links.text, &guard_markdown, &guard_md);
-    let result = format_text(&guarded, &config, |_, _, _| Ok(None));
+    let guarded = guard_markdown_fences(&definition_lists.text, &guard_markdown, &guard_md);
+    let result = format_text(&guarded, &config, &ArenaPool::new(), |_, _, _| Ok(None));
     match result {
         Ok(Some(formatted)) => {
             // Restore the guarded tags. A plain replace is safe: the sentinels
@@ -45,8 +44,8 @@ pub fn format(source: &str, style: &Style) -> Result<String, FormatError> {
             let restored = formatted
                 .replace(&guard_markdown, "markdown")
                 .replace(&guard_md, "md");
-            let restored = definition_lists.restore(&links.restore(&restored));
-            Ok(hygiene(&unjoin_html_comments(&restored, source), style))
+            let restored = definition_lists.restore(&restored);
+            Ok(hygiene(&restored, style))
         }
         // dprint changed nothing: only the definition-list restore can differ.
         Ok(None) => Ok(hygiene(
@@ -121,109 +120,6 @@ fn swap_fence_language_line(line: &str, swaps: &[(&str, &str)]) -> String {
         }
     }
     line.to_string()
-}
-
-/// dprint-plugin-markdown forces a line break *before* an HTML node but has no
-/// symmetric rule *after* one, so prose separated from a comment by a single
-/// newline is joined onto the comment's closing line. Inside a list item that
-/// changes rendering: CommonMark ends an HTML block at the line holding `-->`
-/// and treats that whole line as raw HTML, so a code span or link landing after
-/// the `-->` stops being parsed as Markdown (issue #97, FR-6.2).
-///
-/// Undo the join. Only comments that opened at the start of a line in `source`
-/// *and* closed at the end of one there are re-broken: prim's job is to avoid
-/// introducing the join, not to repair one the author wrote themselves. That
-/// also makes the pass self-limiting — content prim preserves verbatim, such as
-/// a fenced or indented code block, comes out of dprint unjoined and so is never
-/// a candidate.
-///
-/// The continuation is not re-wrapped and can sit short of the configured width.
-/// The result is still stable under repeated formatting (dprint re-joins it and
-/// this pass re-splits it to the same text) and renders identically to the
-/// input, which is the guarantee that matters.
-fn unjoin_html_comments(formatted: &str, source: &str) -> String {
-    let closings = line_terminated_comment_closings(source);
-    if closings.is_empty() {
-        return formatted.to_string();
-    }
-
-    let mut out = String::with_capacity(formatted.len());
-    for line in formatted.split_inclusive('\n') {
-        let body = line.trim_end_matches(['\n', '\r']);
-        let line_ending = &line[body.len()..];
-        match joined_comment_end(body, &closings) {
-            Some(end) => {
-                out.push_str(body[..end].trim_end());
-                // The last line of a file may carry no ending of its own.
-                out.push_str(if line_ending.is_empty() {
-                    "\n"
-                } else {
-                    line_ending
-                });
-                out.push_str(&continuation_indent(body));
-                out.push_str(body[end..].trim_start());
-                out.push_str(line_ending);
-            }
-            None => out.push_str(line),
-        }
-    }
-    out
-}
-
-/// The closing lines of every HTML comment in `source` that both opened at the
-/// start of a line and ended one, trimmed of surrounding whitespace.
-fn line_terminated_comment_closings(source: &str) -> BTreeSet<String> {
-    let mut closings = BTreeSet::new();
-    let mut is_open = false;
-
-    for line in source.lines() {
-        let search_from = if is_open {
-            0
-        } else {
-            let content = container_prefix_len(line);
-            if !line[content..].starts_with("<!--") {
-                continue;
-            }
-            content + "<!--".len()
-        };
-
-        match line[search_from..].find("-->") {
-            Some(offset) => {
-                is_open = false;
-                let end = search_from + offset + "-->".len();
-                if line[end..].trim().is_empty() {
-                    closings.insert(line[..end].trim().to_string());
-                }
-            }
-            None => is_open = true,
-        }
-    }
-
-    closings
-}
-
-/// Byte offset just past the `-->` of a comment that `closings` says ended a
-/// line in the source but now has prose after it, or `None` if this line is
-/// clean.
-fn joined_comment_end(line: &str, closings: &BTreeSet<String>) -> Option<usize> {
-    let mut search_from = 0;
-    while let Some(offset) = line[search_from..].find("-->") {
-        let end = search_from + offset + "-->".len();
-        if !line[end..].trim().is_empty() && closings.contains(line[..end].trim()) {
-            return Some(end);
-        }
-        search_from = end;
-    }
-    None
-}
-
-/// Indentation that keeps the re-broken text inside the same block container:
-/// the line's own prefix with every marker character blanked out.
-fn continuation_indent(line: &str) -> String {
-    line[..container_prefix_len(line)]
-        .chars()
-        .map(|c| if c == '\t' { '\t' } else { ' ' })
-        .collect()
 }
 
 /// Byte length of a line's block-container prefix — indentation, blockquote

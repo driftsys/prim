@@ -112,12 +112,9 @@ code.
 **Key dependencies:** `clap` (CLI), `clap_complete`/`clap_mangen` (completions +
 man pages), `yansi` (colour), `ignore` (recursive file discovery).
 
-When bumping a `dprint-*` dependency, re-check the `[profile.dev.package.*]`
-debug-assertion overrides in the workspace `Cargo.toml`: each comment names the
-regression tests to run before deciding whether the override is still needed
-(AD-0006). An upgrade of `dprint-plugin-markdown` past 0.23.0 also removes the
-inline-link guard of `prim-fmt` (AD-0022 lists the steps). Then remove the
-corrected examples from the lists in `crates/prim-fmt/tests/commonmark.rs`.
+When bumping `dprint-plugin-markdown`, remove the corrected examples from the
+lists in `crates/prim-fmt/tests/commonmark.rs`, and check whether the guards
+that AD-0006 names are still needed.
 
 ## Workflow
 

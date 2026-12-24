@@ -7,5 +7,4 @@
 - A list item whose prose runs on for a while before the note.
   <!-- A correction note that spans
   more than one line and ends here. -->
-  As-built `rest.rs` omits the two count
-  fields.
+  As-built `rest.rs` omits the two count fields.
