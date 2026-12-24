@@ -183,18 +183,16 @@ panic also prints its own message, which is what to include in a bug report.
     indentation, missing final newline — same set `.editorconfig`/hygiene
     covers), each finding is a coded, positioned diagnostic:
     `path:line:col: message [code]` (e.g.
-    `notes.txt:1:6: trailing whitespace
-    [hygiene::trailing-whitespace]`).
+    `notes.txt:1:6: trailing whitespace [hygiene::trailing-whitespace]`).
   - For Markdown, `prim lint` runs rumdl in Standard flavor against prim's own
     curated rule set, placed into two bands and selected per file through
     `.editorconfig` `prim_mdlint_strict = true|false` (default `false`). `false`
     runs the always-on floor tier of 12 defect rules; `true` adds 13 convention
     rules on top. Every rule prim runs, at either tier, is an error — there is
     no warning severity for Markdown, so a finding's presence is its severity.
-    prim prints each finding as `path:line:col: message
-    [MD0xx]`, passes
-    rumdl's rule codes through verbatim, never invokes rumdl's formatter/fixer,
-    and does not auto-fix these findings in `fix` yet.
+    prim prints each finding as `path:line:col: message [MD0xx]`, passes rumdl's
+    rule codes through verbatim, never invokes rumdl's formatter/fixer, and does
+    not auto-fix these findings in `fix` yet.
     - **Floor tier — defect rules** (always on, error at floor and strict):
       MD011, MD034, MD042, MD045, MD051, MD052, MD056, MD062, MD066, MD068,
       MD070, MD075. Each reports something objectively broken — a dead link, a
@@ -536,8 +534,7 @@ Markdown additionally shows `prim_mdlint_strict`,
 unrecognised (which also warns on stderr) — the value prints `none` against the
 `.editorconfig` line that set it, because that is what prim applies there. A
 path prim does not format at all reports a warning
-(`not a file type prim formats;
-skipped`) and prints no settings, but still
+(`not a file type prim formats; skipped`) and prints no settings, but still
 exits `0` — `explain` never gates a build. A symbolic link is reported the same
 way, for the same reason: prim would never apply those settings to it.
 
@@ -1004,9 +1001,8 @@ Scope notes:
 > styles preserved), and Markdown (ATX headings, normalized lists/tables, and
 > prose hard-wrapped to `max_line_length` with guardrails — inline code, links,
 > tables, and fenced code are never broken, a link destination with a space
-> keeps its angle brackets (AD-0022 lists the exceptions), and fenced code is
-> preserved verbatim). All formats preserve comments and never reorder. See the
-> [Specification](SPEC.md).
+> keeps its angle brackets, and fenced code is preserved verbatim). All formats
+> preserve comments and never reorder. See the [Specification](SPEC.md).
 
 ## Format notes
 

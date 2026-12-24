@@ -2,10 +2,13 @@
 
 ## Status
 
-Accepted. Closes #243. Breaking by the AGENTS.md rule: prim's canonical output
-changes for a file that holds an inline link which `dprint-plugin-markdown` 0.22
-would write in a form that may not be the same link. A file that prim 0.10 left
-unchanged stays unchanged.
+Superseded by the upgrade of the plugin to 0.31 (AD-0006), which keeps the
+brackets and escapes of these links. White space at an end of a title can still
+be lost, or prim refuses the file because of it (AD-0023). The guard described
+here was removed before a release contained it. Closed #243. Breaking by the
+AGENTS.md rule: prim's canonical output changes for a file that holds an inline
+link which `dprint-plugin-markdown` 0.22 would write in a form that may not be
+the same link.
 
 ## Context
 

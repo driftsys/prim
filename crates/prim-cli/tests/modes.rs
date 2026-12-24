@@ -26,7 +26,7 @@ fn stdin_filepath_applies_whitespace_hygiene_to_stdout() {
 fn stdin_filepath_handles_whitespace_inside_a_word() {
     // Issue #115: the stdin dispatch path calls prim_fmt::format directly,
     // bypassing load_and_format, so it needs its own regression coverage for
-    // the debug-assertion panic described in AD-0006.
+    // white space that made dprint-plugin-markdown 0.22 panic in a debug build.
     let content = "a \u{2009}b\n";
     prim()
         .args(["fmt", "--stdin-filepath", "doc.md"])

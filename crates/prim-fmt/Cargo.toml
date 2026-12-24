@@ -18,12 +18,11 @@ name = "prim_fmt"
 
 [dependencies]
 dprint-plugin-json = "0.23"
-dprint-plugin-markdown = "0.22"
+dprint-plugin-markdown = "0.31.1"
 pretty_yaml = "0.6"
-# The parser of dprint-plugin-markdown 0.22, used by the inline-link guard
-# (AD-0022) and by the check of the result (AD-0023). Keep the version equal to
-# the one that plugin uses while the guard exists.
-pulldown-cmark = { version = "0.11", default-features = false }
+# Finds the blocks for the definition list guard (AD-0021) and compares the
+# source with the result (AD-0023).
+pulldown-cmark = { version = "0.13", default-features = false }
 # Markdown content linter (lint-only). `default-features = false` drops the
 # `native` feature (tokio/tower-lsp/notify/…) and `parallel` (rayon); prim never
 # invokes rumdl's formatter, LSP, or file walker — only `rumdl_lib::lint`.

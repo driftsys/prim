@@ -106,8 +106,7 @@ bash acceptance tests.
 **Interfaces:**
 
 - Consumes: existing `prim fmt PATH...`,
-  `prim fmt --check --format json
-  PATH...`, `prim lint --format json PATH...`,
+  `prim fmt --check --format json PATH...`, `prim lint --format json PATH...`,
   and `prim fix PATH...`.
 - Produces: a black-box fixture helper that later effect-plan tests reuse only
   through real CLI invocations; no production API.

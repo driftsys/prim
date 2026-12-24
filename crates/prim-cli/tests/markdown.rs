@@ -113,9 +113,8 @@ fn fenced_code_and_link_preserved_in_place() {
 
 #[test]
 fn whitespace_inside_a_word_does_not_panic() {
-    // Issue #115: dprint-plugin-markdown asserts, in debug builds only, that
-    // a word holds no whitespace other than U+00A0 — see AD-0006 for the full
-    // condition and the dev-profile override that silences it. This pins the
+    // Issue #115: dprint-plugin-markdown 0.22 asserted, in debug builds only,
+    // that a word holds no whitespace other than U+00A0. This pins the
     // file path end to end; the whole character set is covered by
     // prim-fmt's markdown::tests::whitespace_inside_a_word_does_not_panic.
     let dir = tempfile::tempdir().unwrap();
@@ -130,7 +129,7 @@ fn whitespace_inside_a_word_does_not_panic() {
 
 #[test]
 fn check_passes_on_a_definition_list() {
-    // Issue #229: dprint rewraps `Term` / `: definition` into one paragraph, so
+    // Issue #229: dprint 0.22 rewrapped `Term` / `: definition` into one paragraph, so
     // a file kept as written by `markspec fmt` failed the gate.
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("d.md");
@@ -157,8 +156,8 @@ fn fmt_keeps_the_brackets_that_a_link_needs() {
     prim().arg("fmt").arg("--check").arg(&file).assert().code(0);
 }
 
-/// Formatting deletes the definition, so the link would be lost (AD-0023).
-const REFUSED: &str = "[Foo*bar\\]]:my_(url) 'title (with parens)'\n\n[Foo*bar\\]]\n";
+/// Formatting would move the quote out of the list item (AD-0023).
+const REFUSED: &str = "> - a\n>   > q\n";
 
 #[test]
 fn a_named_file_whose_meaning_would_change_is_an_error_and_unchanged() {
@@ -216,21 +215,18 @@ fn stdin_whose_meaning_would_change_is_returned_unchanged() {
 
 #[test]
 fn a_file_that_prim_refuses_to_format_is_still_linted() {
-    // The first result has another meaning, and the second is not stable.
-    for refused in [REFUSED, "` `` `\n"] {
-        let dir = tempfile::tempdir().unwrap();
-        let file = dir.path().join("doc.md");
-        fs::write(&file, format!("{refused}\n[b](#missing)\n")).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("doc.md");
+    fs::write(&file, format!("{REFUSED}\n[b](#missing)\n")).unwrap();
 
-        prim().arg("fmt").arg(&file).assert().code(2);
-        for path in [dir.path(), file.as_path()] {
-            prim()
-                .arg("lint")
-                .arg(path)
-                .assert()
-                .code(1)
-                .stdout(predicates::str::contains("MD051"))
-                .stderr(predicates::str::contains("not formatted").not());
-        }
+    prim().arg("fmt").arg(&file).assert().code(2);
+    for path in [dir.path(), file.as_path()] {
+        prim()
+            .arg("lint")
+            .arg(path)
+            .assert()
+            .code(1)
+            .stdout(predicates::str::contains("MD051"))
+            .stderr(predicates::str::contains("not formatted").not());
     }
 }

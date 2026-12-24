@@ -35,14 +35,12 @@ source-code formatter and has **no plugin system**.
 - **FR-1.1a** _(wrap guardrails)_ prim shall wrap prose paragraphs only; it
   shall not break inside inline code, shall not split a URL or link, shall not
   wrap tables or fenced code blocks, shall not move text onto the closing line
-  of an HTML comment that ended a line in the input (CommonMark parses the rest
-  of that line as raw HTML), shall keep a definition list — a term line followed
-  by `:` definition lines and their continuation lines — as written, one line
-  per source line (CommonMark has no definition lists, so a rewrap would join
-  them into one paragraph and drop the `:` marker; AD-0021), shall keep the
-  angle brackets and escapes that the destination or title of an inline link
-  needs (AD-0022 lists the exceptions), and shall preserve explicit hard line
-  breaks (trailing `\` or two-space).
+  of an HTML comment that starts an HTML block (CommonMark parses the rest of
+  that line as raw HTML), shall keep a definition list — a term line followed by
+  `:` definition lines and their continuation lines — as written, one line per
+  source line, with the exceptions in AD-0021, shall keep the angle brackets and
+  escapes that the destination or title of a link needs, and shall preserve
+  explicit hard line breaks (trailing `\` or two-space).
 - **FR-1.2** prim shall format JSON to a canonical style (consistent
   indentation, one space after `:`, no trailing commas).
 - **FR-1.3** prim shall format JSONC, preserving all comments in position.
@@ -387,10 +385,8 @@ source-code formatter and has **no plugin system**.
   and walking past it answer about different trees. The answer follows what prim
   was pointed at — the same rule FR-4.4b applies to a nested checkout.
 - **FR-4.7** A caller may delegate an explicit file list with
-  `prim fmt
-  FILE...`, `prim fmt --check --format json FILE...`,
-  `prim lint --format json
-  FILE...`, or `prim fix FILE...`. prim shall process
+  `prim fmt FILE...`, `prim fmt --check --format json FILE...`,
+  `prim lint --format json FILE...`, or `prim fix FILE...`. prim shall process
   only those arguments; it shall not search their parents or add sibling files.
   A directory argument deliberately requests prim's standalone recursive
   discovery and is therefore not an explicit-file delegation. All normal
@@ -516,15 +512,13 @@ default, format-in-place action.
       `tables = false`, pinned rather than inherited from rumdl, because a table
       row cannot carry a line break; `line-length` from the resolved
       `max_line_length`, written to both rumdl's global and the rule's own key
-      so their precedence rule cannot change the answer; and
-      `headings =
-      false` at the floor tier, `true` at the strict tier. A
-      heading is the one construct prim cannot wrap but an author can shorten,
-      which is the strict tier's definition of a finding. (A definition-list
-      line is left over the limit too, but because prim keeps it as written
-      (AD-0021), not because it cannot wrap it.) The tier used is the one in
-      force after FR-5.5c's file-level override, so the directive moves the
-      heading check with it.
+      so their precedence rule cannot change the answer; and `headings = false`
+      at the floor tier, `true` at the strict tier. A heading is the one
+      construct prim cannot wrap but an author can shorten, which is the strict
+      tier's definition of a finding. (A definition-list line is left over the
+      limit too, but because prim keeps it as written (AD-0021), not because it
+      cannot wrap it.) The tier used is the one in force after FR-5.5c's
+      file-level override, so the directive moves the heading check with it.
     - **Exit-code implication:** floor-tier findings and strict-tier findings
       alike raise `prim lint`'s exit code to `1`; no Markdown rule emits a
       warning.
@@ -585,17 +579,16 @@ default, format-in-place action.
   these no-write modes: write behaviour and exit codes are unchanged, and
   warnings/errors remain on stderr. Without `--format`, the existing plain-text
   stdout for `fmt --check` and `lint` remains unchanged.
-  - **FR-5.8a** `--format json` shall emit a stable JSON document of the form
-    `{ "version": 1, "mode": "fmt-check"|"lint", "findings": [...], "errors":
-    [...] }`.
-    Both arrays are required, including when empty. A finding or error may gain
-    a field within a version — a consumer shall ignore one it does not know,
-    rather than reject the document — and the version rises only when an
-    existing field changes shape or meaning. Each finding includes `path`,
-    `code`, and `message`; positioned findings also include 1-indexed `line` and
-    `column`. Each operational error includes a stable `code` and `message`,
-    plus `path` when the error belongs to a file. A finding or error whose path
-    is not valid UTF-8 also includes `path_encoded`, the path's bytes
+  - **FR-5.8a** `--format json` shall emit a stable JSON document with the
+    fields `"version": 1`, `"mode": "fmt-check"|"lint"`, `"findings": [...]` and
+    `"errors": [...]`. Both arrays are required, including when empty. A finding
+    or error may gain a field within a version — a consumer shall ignore one it
+    does not know, rather than reject the document — and the version rises only
+    when an existing field changes shape or meaning. Each finding includes
+    `path`, `code`, and `message`; positioned findings also include 1-indexed
+    `line` and `column`. Each operational error includes a stable `code` and
+    `message`, plus `path` when the error belongs to a file. A finding or error
+    whose path is not valid UTF-8 also includes `path_encoded`, the path's bytes
     percent-encoded (FR-5.9), on a platform whose filenames are byte strings;
     the field is absent for every other finding, and absent everywhere on a
     platform whose filenames are Unicode, which has no bytes to offer. A
@@ -760,8 +753,7 @@ fixture harness (`crates/prim-fmt/tests/correctness/fixtures/`) is prim's
 formatter output against each fixture's committed `-- expected --` section, so
 canonical-output drift fails the build until it is reverted, or deliberately
 regenerated with
-`PRIM_SPEC_UPDATE=1 cargo test -p prim-fmt --test correctness
-spec_cases_format_as_expected`,
+`PRIM_SPEC_UPDATE=1 cargo test -p prim-fmt --test correctness spec_cases_format_as_expected`,
 reviewed in the diff, and released as above. CI runs the plain, ungated
 `cargo test --workspace` (no `PRIM_SPEC_UPDATE`), so an unreviewed golden-corpus
 regeneration can never merge silently.

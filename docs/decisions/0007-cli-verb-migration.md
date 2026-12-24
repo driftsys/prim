@@ -45,8 +45,7 @@ an implicit `fmt`. This keeps `prim README.md`, `prim fmt README.md`, and
 
 Non-owned edge case: a file literally named `fmt`/`lint`/`fix` in the current
 directory is shadowed by the verb. This is acceptable (documented);
-`prim fmt
-fmt` disambiguates.
+`prim fmt fmt` disambiguates.
 
 ### 2. Flag → verb mapping
 
@@ -71,8 +70,7 @@ directly on `prim` (implying `fmt`) as **deprecated sugar**:
 
 - v1.x (introduction): they work and emit a one-line deprecation warning to
   **stderr** the first time one is seen in a run — e.g.
-  `warning: 'prim --check'
-  is deprecated; use 'prim fmt --check' (removed in v2.0)`.
+  `warning: 'prim --check' is deprecated; use 'prim fmt --check' (removed in v2.0)`.
   Behaviour is unchanged; stdout (the machine channel) is untouched, so CI gates
   keep working.
 - v2.0 (removal): the top-level flags are removed; the verb forms are the only

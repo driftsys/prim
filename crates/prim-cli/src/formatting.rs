@@ -8,10 +8,9 @@
 //! panicked nor the ones that would have been fine (#125).
 //!
 //! The panics that have actually reached prim came from dependencies'
-//! `debug_assert!`s, and each was silenced one at a time with a
-//! `[profile.dev.package.*] debug-assertions = false` entry (AD-0006). That is
-//! per-package maintenance with no general protection, and the next round is
-//! already visible in `dprint-plugin-json`'s position assertions.
+//! `debug_assert!`s. An upgrade removed those (AD-0006), but
+//! `dprint-plugin-json` still carries position assertions, and any dependency
+//! can add one.
 //!
 //! Containment is not a licence to continue: a file prim panicked on is left
 //! byte-for-byte unchanged and reported, which is what FR-6.3 already says to
@@ -64,10 +63,9 @@ pub(crate) fn contained<T>(path: &Path, op: impl FnOnce() -> T) -> Result<T, Pan
 ///
 /// A debug-build-only fault injector, compiled out of every release binary.
 /// It exists because the contract this module implements is about faults
-/// nobody can otherwise produce on demand: the two inputs known to panic are
-/// pinned in `prim-fmt` and only stay quiet because of the profile overrides
-/// AD-0006 records, and reaching them from a test would mean building without
-/// those. Matching on a substring rather than a flag is what lets a test say
+/// nobody can otherwise produce on demand: the one input known to panic in a
+/// debug build is pinned in `prim-fmt` and stays quiet because of the profile
+/// override that AD-0006 records. Matching on a substring rather than a flag is what lets a test say
 /// "this file panics, its neighbours do not", which is the half of #125 that
 /// is about the run continuing.
 #[cfg(debug_assertions)]

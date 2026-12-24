@@ -111,8 +111,7 @@ one multi-line-capable heading form; prim does not configure `heading_kind`.
 **rumdl's global/rule precedence is a sentinel check, not a presence check.**
 `MD013::from_config` overwrites the rule's `line-length` with the global value
 whenever the rule value still equals the default 80. An explicit
-`[MD013]
-line-length = 80` alongside a global 120 therefore silently resolves
+`[MD013] line-length = 80` alongside a global 120 therefore silently resolves
 to 120. prim avoids this by writing the same resolved value to both
 `global.line_length` and `[MD013] line-length`: when the value is not 80 the
 check is false and the rule value stands; when it is 80 the overwrite

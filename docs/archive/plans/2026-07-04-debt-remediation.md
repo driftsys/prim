@@ -711,8 +711,7 @@ git commit -m "fix(prim-cli): report explicitly named paths prim cannot process"
 **Interfaces:**
 
 - Produces:
-  `pub fn collect(paths: &[PathBuf], excludes: &[String]) ->
-  Result<Vec<Discovered>, ignore::Error>`
+  `pub fn collect(paths: &[PathBuf], excludes: &[String]) -> Result<Vec<Discovered>, ignore::Error>`
   — `app::run_paths` maps `Err` to `ui::error` + exit 2.
 
 - [ ] **Step 1: Write the failing behavioural test** (append to
@@ -781,8 +780,7 @@ fn validate_excludes(excludes: &[String]) -> Result<(), ignore::Error> {
 ```
 
 In `crates/prim-cli/src/app.rs`, replace the
-`for file in
-discover::collect(...)` loop header with:
+`for file in discover::collect(...)` loop header with:
 
 ```rust
     let files = match discover::collect(&cli.paths, &cli.exclude) {
@@ -873,8 +871,7 @@ git commit -m "fix(prim-cli): reject --stdin-filepath combined with --check/--di
 **Interfaces:**
 
 - Produces:
-  `pub fn resolve_color(when: ColorWhen, stderr_is_tty: bool,
-  no_color: bool) -> bool`
+  `pub fn resolve_color(when: ColorWhen, stderr_is_tty: bool, no_color: bool) -> bool`
   in `ui`, consumed by `main`.
 
 - [ ] **Step 1: Write the failing unit tests** (new `#[cfg(test)]` module at the
@@ -1052,8 +1049,7 @@ EOF
 **Interfaces:**
 
 - Produces: `classify(".env") == None`,
-  `classify("CODEOWNERS") ==
-  Some(FileKind::Orphan)`,
+  `classify("CODEOWNERS") == Some(FileKind::Orphan)`,
   `classify(".mailmap") == Some(FileKind::Orphan)` — Task 14 documents exactly
   this set.
 
