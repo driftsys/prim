@@ -16,9 +16,10 @@
 
 ### BREAKING CHANGES
 
-- The layout of existing Markdown files changes. An inline code span is no longer
-  broken over two lines, so a span that is longer than the line width makes a
-  long line.
+- The layout of existing Markdown files changes. Mostly, an inline code span is no
+  longer broken over two lines, so a span that is longer than the line width makes
+  a long line. Some other line breaks move too, for example before a number that
+  would start a list. A file with 64 or more nested blocks is refused.
 - `prim fmt` leaves a Markdown file unchanged and reports it when the formatted
   text would say something else, or when the result is not stable. This is an
   error for a named file and a warning in a directory walk.
