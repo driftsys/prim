@@ -302,7 +302,9 @@ jobs:
             local pkg_version published
             pkg_version=$(cargo metadata --no-deps --format-version 1 \
               | jq -r ".packages[] | select(.name == \"$crate\") | .version")
-            published=$(curl -sf "https://crates.io/api/v1/crates/$crate" \
+            # crates.io answers the default User-Agent of curl with 403.
+            published=$(curl -sf --user-agent "crate-version-check" \
+              "https://crates.io/api/v1/crates/$crate" \
               | jq -r '.crate.newest_version // ""' || true)
             if [ "$pkg_version" = "$published" ]; then
               echo "==> $crate $pkg_version already published, skipping"
