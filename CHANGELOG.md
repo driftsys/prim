@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.11.1] (2026-12-25)
+
+### Bug Fixes
+
+- **release:** skip crates that are already published ([#252]) ([d80ec14])
+
+[0.11.1]: https://github.com/driftsys/prim/compare/v0.11.0...v0.11.1
+[d80ec14]: https://github.com/driftsys/prim/commit/d80ec14
+[#252]: https://github.com/driftsys/prim/issues/252
+
 ## [0.11.0] (2026-12-24)
 
 ### Bug Fixes
