@@ -313,8 +313,10 @@ Dir.mktmpdir("prim-publish-idempotency-") do |directory|
       exit 99
     fi
   SH
+  # crates.io answers the default User-Agent of curl with 403.
   curl = <<~SH
     #!/bin/sh
+    case " $* " in *" --user-agent "*) ;; *) exit 22 ;; esac
     printf '%s\n' '{"crate":{"newest_version":"0.9.0"}}'
   SH
   {"cargo" => cargo, "curl" => curl, "sleep" => "#!/bin/sh\nexit 0\n"}.each do |name, source|
