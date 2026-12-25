@@ -65,7 +65,7 @@ jobs:
           [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]
           printf 'sbom=prim-%s.spdx.json\n' "${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
       - name: Generate SPDX SBOM
-        uses: anchore/sbom-action@v0.24.2
+        uses: anchore/sbom-action@v0.24.4
         with:
           path: .
           format: spdx-json
@@ -77,7 +77,7 @@ jobs:
         env:
           SBOM: ${{ steps.metadata.outputs.sbom }}
         run: jq -e '.spdxVersion == "SPDX-2.3"' "$SBOM"
-      - uses: sigstore/cosign-installer@v4.1.2
+      - uses: sigstore/cosign-installer@v4.1.4
       - name: Sign SBOM
         env:
           SBOM: ${{ steps.metadata.outputs.sbom }}
@@ -117,7 +117,7 @@ jobs:
         with:
           path: incoming
           pattern: prim-*
-      - uses: sigstore/cosign-installer@v4.1.2
+      - uses: sigstore/cosign-installer@v4.1.4
       - name: Verify release contract
         env:
           GH_TOKEN: ${{ github.token }}
