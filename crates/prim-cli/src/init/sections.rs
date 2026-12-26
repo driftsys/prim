@@ -3,7 +3,6 @@
 //! keep it under its size limit; nothing here is meant to be used outside
 //! `init`.
 
-use std::collections::BTreeMap;
 use std::path::Path;
 
 use crate::editorconfig::line;
@@ -235,21 +234,6 @@ fn next_header_line(lines: &[&str], headers: &[(usize, String)], header_pos: usi
     headers
         .get(header_pos + 1)
         .map_or(lines.len(), |(next_index, _)| *next_index)
-}
-
-pub(super) fn push_insert(
-    inserts: &mut BTreeMap<usize, Vec<String>>,
-    index: usize,
-    mut addition: String,
-    existing: &str,
-    lines: &[&str],
-) {
-    let entry = inserts.entry(index).or_default();
-    if index == lines.len() && !existing.is_empty() && !existing.ends_with('\n') && entry.is_empty()
-    {
-        addition.insert(0, '\n');
-    }
-    entry.push(addition);
 }
 
 fn parse_header(text: &str, index: usize) -> Option<&str> {

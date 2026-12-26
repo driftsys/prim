@@ -204,7 +204,7 @@ fn a_keyless_occurrence_does_not_anchor_a_section_a_keyed_one_already_decides() 
 
     assert_eq!(
         editorconfig(dir.path()),
-        "root = true\n[*.md]\nprim_mdlint_strict = false\n[docs/**.md]\nprim_mdlint_strict = true\n[docs/wip/**.md]\nprim_mdlint_strict = false\n[docs/archive/**.md]\nprim_mdlint_strict = false\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n[*.md]\nmax_line_length = 80\n",
+        "root = true\n[*.md]\nprim_mdlint_strict = false\n[docs/**.md]\nprim_mdlint_strict = true\n\n[docs/wip/**.md]\nprim_mdlint_strict = false\n\n[docs/archive/**.md]\nprim_mdlint_strict = false\n\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n[*.md]\nmax_line_length = 80\n",
         "the exemption belongs between the strict glob and [**/SUMMARY.md]"
     );
     assert!(

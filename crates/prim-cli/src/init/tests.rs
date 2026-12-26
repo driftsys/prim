@@ -11,7 +11,7 @@ fn merge_prepends_root_and_appends_missing_sections_without_reordering_existing_
 
     assert_eq!(
         merged.contents,
-        "root = true\n\n[*]\nindent_style = space\nindent_size = 2\n[*.md]\nprim_mdlint_strict = false\n[docs/**.md]\nprim_mdlint_strict = true\n[docs/wip/**.md]\nprim_mdlint_strict = false\n[docs/archive/**.md]\nprim_mdlint_strict = false\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n"
+        "root = true\n\n[*]\nindent_style = space\nindent_size = 2\n\n[*.md]\nprim_mdlint_strict = false\n\n[docs/**.md]\nprim_mdlint_strict = true\n\n[docs/wip/**.md]\nprim_mdlint_strict = false\n\n[docs/archive/**.md]\nprim_mdlint_strict = false\n\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n"
     );
     assert_eq!(
         merged.actions,
@@ -33,7 +33,7 @@ fn merge_adds_the_missing_key_in_place_for_an_existing_section() {
 
     assert_eq!(
         merged.contents,
-        "root = true\n[*.md]\nmax_line_length = 100\nprim_mdlint_strict = false\n[*.txt]\nindent_style = space\n[docs/**.md]\nprim_mdlint_strict = true\n[docs/wip/**.md]\nprim_mdlint_strict = false\n[docs/archive/**.md]\nprim_mdlint_strict = false\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n"
+        "root = true\n[*.md]\nmax_line_length = 100\nprim_mdlint_strict = false\n[*.txt]\nindent_style = space\n\n[docs/**.md]\nprim_mdlint_strict = true\n\n[docs/wip/**.md]\nprim_mdlint_strict = false\n\n[docs/archive/**.md]\nprim_mdlint_strict = false\n\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n"
     );
 }
 
@@ -44,7 +44,7 @@ fn merge_inserts_a_missing_floor_before_an_existing_strict_section() {
 
     assert_eq!(
         merged.contents,
-        "root = true\n[*.md]\nprim_mdlint_strict = false\n[docs/**.md]\nprim_mdlint_strict = true\n[docs/wip/**.md]\nprim_mdlint_strict = false\n[docs/archive/**.md]\nprim_mdlint_strict = false\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n"
+        "root = true\n\n[*.md]\nprim_mdlint_strict = false\n\n[docs/**.md]\nprim_mdlint_strict = true\n\n[docs/wip/**.md]\nprim_mdlint_strict = false\n\n[docs/archive/**.md]\nprim_mdlint_strict = false\n\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n"
     );
 }
 
@@ -56,7 +56,7 @@ fn merge_leaves_an_existing_explicit_choice_untouched() {
 
     assert_eq!(
         merged.contents,
-        "root = true\n[*.md]\nprim_mdlint_strict = true\n[docs/**.md]\nprim_mdlint_strict = true\n[docs/wip/**.md]\nprim_mdlint_strict = false\n[docs/archive/**.md]\nprim_mdlint_strict = false\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n"
+        "root = true\n[*.md]\nprim_mdlint_strict = true\n[docs/**.md]\nprim_mdlint_strict = true\n\n[docs/wip/**.md]\nprim_mdlint_strict = false\n\n[docs/archive/**.md]\nprim_mdlint_strict = false\n\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n"
     );
 }
 
@@ -71,7 +71,7 @@ fn merge_inserts_docs_wip_between_the_strict_glob_and_summary_for_a_canonically_
 
     assert_eq!(
         merged.contents,
-        "root = true\n[*.md]\nprim_mdlint_strict = false\n[docs/**.md]\nprim_mdlint_strict = true\n[docs/wip/**.md]\nprim_mdlint_strict = false\n[docs/archive/**.md]\nprim_mdlint_strict = false\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n"
+        "root = true\n[*.md]\nprim_mdlint_strict = false\n[docs/**.md]\nprim_mdlint_strict = true\n\n[docs/wip/**.md]\nprim_mdlint_strict = false\n\n[docs/archive/**.md]\nprim_mdlint_strict = false\n\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n"
     );
     assert_eq!(
         merged.actions,
@@ -99,7 +99,7 @@ fn merge_refuses_to_insert_docs_wip_when_existing_sections_are_out_of_canonical_
 
     assert_eq!(
         merged.contents,
-        "root = true\n[*.md]\nprim_mdlint_strict = false\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n[docs/**.md]\nprim_mdlint_strict = true\n",
+        "root = true\n\n[*.md]\nprim_mdlint_strict = false\n\n[**/SUMMARY.md]\nprim_mdlint_strict = false\n[docs/**.md]\nprim_mdlint_strict = true\n",
         "the pre-existing sections stay exactly where the author put them, \
          and docs/wip is not inserted anywhere"
     );
@@ -122,9 +122,10 @@ fn merge_refuses_to_insert_docs_wip_when_existing_sections_are_out_of_canonical_
         .expect("a refusal naming the section prim did not add");
     // The line numbers are what make this message actionable, and they must
     // be lines of the file prim leaves behind: prim inserts [*.md] above
-    // both sections in the same run, moving them down by two lines.
+    // both sections in the same run, and the blank lines around it move them
+    // down by four lines.
     assert!(
-        refusal.contains("[docs/**.md] (line 6) comes after [**/SUMMARY.md] (line 4)"),
+        refusal.contains("[docs/**.md] (line 8) comes after [**/SUMMARY.md] (line 6)"),
         "got: {refusal}"
     );
     assert!(
