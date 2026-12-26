@@ -146,13 +146,16 @@ panic also prints its own message, which is what to include in a bug report.
   filename that is not valid UTF-8 is selected and formatted like any other
   where the platform permits one. Where it does not, prim exits `2` naming the
   path rather than skipping it silently. Naming one directly on the command line
-  works the same way. The `fmt --check` list and plain-text `lint` findings
-  carry such a path as the bytes the filesystem holds, so the name prim prints
-  is a name that opens; `--format json` adds `path_encoded` beside the lossy
-  `path`, and `--format sarif` percent-encodes its `uri`. Two stdout writers
-  still render a path lossily and are not covered: the `fmt --diff` patch header
-  and `prim explain`. Human-facing messages on stderr stay lossy too, because a
-  terminal cannot render an undecodable byte.
+  works the same way. The `fmt --check` list, plain-text `lint` findings,
+  `fmt --diff` and `fix --diff` patch headers, and `prim explain` subject and
+  `.editorconfig` origin paths carry such a path as the bytes the filesystem
+  holds. This lets a patch name the original file, except that a path containing
+  a newline or a tab is not represented faithfully in a diff header, because
+  prim does not quote such names the way git does. `--format json` adds
+  `path_encoded` beside the lossy `path`, and `--format sarif` percent-encodes
+  its `uri`. On platforms whose filenames are Unicode, plain-text stdout still
+  uses the lossy display form. Human-facing messages on stderr stay lossy,
+  because a terminal cannot render an undecodable byte.
 
   Piping the list needs a newline delimiter, because bare `xargs` splits on
   spaces and interprets quotes. `xargs -d '\n'` is a GNU extension and is

@@ -105,16 +105,20 @@ terminal cannot render an undecodable byte, and no tool parses it.
   `#[cfg(target_os = "linux")]` and the rendering is unit-tested through
   `OsStr::from_bytes` everywhere.
 
-## A limit this record does not close
+## A limit closed by #183
 
-Two other stdout writers still render a path through `Path::display`: the
-unified diff's `---`/`+++` headers (`diff.rs`) and `prim explain`, which renders
-its subject on the first line (`explain.rs`) and a `.editorconfig` path on every
-settings line beneath it (`provenance::location_of`) — three lossy renderings,
-not two. The diff header is the most serious of them: a patch naming a lossy
-path applies to the wrong file, or to none.
+The original change for #172 covered the `--check` list, the plain-text lint
+findings, and the two report writers. It did not cover three lossy path
+renderings in two other stdout writers: the unified diff's `---` and `+++`
+headers, the subject on the first line of `prim explain`, and the
+`.editorconfig` paths in its settings lines. A patch naming a lossy path can
+apply to the wrong file or to none.
 
-Neither writer is in #172, which names the `--check` list, the plain-text lint
-findings and the two report writers, so they are left out of this change rather
-than widened into it. **No follow-up issue is filed yet**, which means the more
-serious half of this defect class is currently recorded only here.
+Issue #183 extends the stdout rule to both writers. The `fmt --diff` and
+`fix --diff` headers and the paths in `prim explain` now carry the bytes the
+filesystem holds on Unix. On other platforms, those paths still use
+`Path::display`. Human-facing stderr output, including `.editorconfig` warnings,
+stays lossy. This change does not quote a tab or a newline in a diff header, as
+git does. A path that contains one is therefore not represented faithfully
+there, which matches the limit of the `--check` list stated earlier in this
+record.

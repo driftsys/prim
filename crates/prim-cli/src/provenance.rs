@@ -7,6 +7,7 @@
 //! same merged result, plus per-key provenance that `ec4rs`'s `track-source`
 //! feature exposes via [`ec4rs::rawvalue::RawValue::source`].
 
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use ec4rs::Properties;
@@ -14,6 +15,7 @@ use prim_fmt::{FileKind, Indent, LineEnding};
 
 use crate::editorconfig::line;
 use crate::editorconfig::{self, Resolver};
+use crate::machine_path;
 use crate::mdlint_policy::{
     self, MDLINT_DISABLE_KEY, MDLINT_REPORT_LINE_LENGTH_KEY, MDLINT_STRICT_KEY, MdLintPolicy,
 };
@@ -255,6 +257,24 @@ pub(crate) fn location_of(origin: &SettingOrigin) -> String {
             Some(section) => format!("{}:{line} {section}", file.display()),
             None => format!("{}:{line}", file.display()),
         },
+    }
+}
+
+/// Append `file:line [section]` for stdout, preserving the file's raw path
+/// bytes on Unix. Append nothing if the value has no `.editorconfig` origin.
+pub(crate) fn append_location(out: &mut Vec<u8>, origin: &SettingOrigin) {
+    if let SettingOrigin::EditorConfig {
+        file,
+        line,
+        section,
+    } = origin
+    {
+        machine_path::append_bytes(out, file);
+        write!(out, ":{line}").expect("writing to a byte buffer cannot fail");
+        if let Some(section) = section {
+            out.push(b' ');
+            out.extend_from_slice(section.as_bytes());
+        }
     }
 }
 
